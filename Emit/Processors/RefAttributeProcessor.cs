@@ -5,10 +5,10 @@ using Soft.Compiler.Language;
 
 namespace Soft.Compiler.Emit.Processors;
 
-/// <summary>
-/// Handles @ref attribute for element references.
-/// Example: <input @ref="inputRef" /> creates this.inputRef
-/// </summary>
+
+
+
+
 public class RefAttributeProcessor : IAttributeProcessor
 {
     public bool CanProcess(TemplateAttribute attribute) => 

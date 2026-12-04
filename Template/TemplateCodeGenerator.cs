@@ -1,5 +1,6 @@
 using System.Text;
 using Soft.Compiler.Abstractions;
+using Soft.Compiler.Emit;
 using Soft.Compiler.Emit.Generators;
 using Soft.Compiler.Emit.Processors;
 using Soft.Compiler.Components;
@@ -9,10 +10,10 @@ using Soft.Compiler.Template.Generators;
 
 namespace Soft.Compiler.Template;
 
-/// <summary>
-/// Orchestrates code generation using specialized generators.
-/// REFACTORED: 552 lines → 150 lines
-/// </summary>
+
+
+
+
 public sealed class TemplateCodeGenerator : ICodeGenerator
 {
     private readonly List<INodeGenerator> _generators;
@@ -28,31 +29,31 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
         _staticAnalyzer = new StaticContentAnalyzer();
         _htmlGenerator = new HtmlStringGenerator();
         
-        // Setup processors
+        
         _processors = new List<IAttributeProcessor>
         {
-            new BindingAttributeProcessor(),    // @bind:value, @bind:checked
-            new EventAttributeProcessor(),      // @click, @submit, etc. (must be before FormsAttributeProcessor)
-            new FormsAttributeProcessor(),     // @form.field (Forms binding)
-            new ClassAttributeProcessor(),      // @class:active
-            new StyleAttributeProcessor(),      // @style:color
-            new VisibilityAttributeProcessor(), // @show, @disabled
-            new RefAttributeProcessor(),        // @ref
-            new KeyAttributeProcessor(),        // @key for list optimization
-            new SoftDirectiveProcessor(),       // @soft:* directives
-            new CustomDirectiveAttributeProcessor() // @namespace:name (must be last)
+            new BindingAttributeProcessor(),    
+            new EventAttributeProcessor(),      
+            new FormsAttributeProcessor(),     
+            new ClassAttributeProcessor(),      
+            new StyleAttributeProcessor(),      
+            new VisibilityAttributeProcessor(), 
+            new RefAttributeProcessor(),        
+            new KeyAttributeProcessor(),        
+            new SoftDirectiveProcessor(),       
+            new CustomDirectiveAttributeProcessor() 
         };
         
-        // Setup generators
+        
         _generators = new List<INodeGenerator>
         {
-            new ErrorBoundaryGenerator(),          // <ErrorBoundary> (must be first)
-            new SlotGenerator(),                   // <slot> (before components)
+            new ErrorBoundaryGenerator(),          
+            new SlotGenerator(),                   
             new ComponentGenerator(_componentRegistry),
-            new TextNodeGenerator(),               // Optimized text nodes
+            new TextNodeGenerator(),               
             new ElementGenerator(_processors),
-            // DirectiveGenerator removed - directives handled by orchestrator with proper child context
-            new LocalizationGenerator(),           // @L('key') localization
+            
+            new LocalizationGenerator(),           
             new InterpolationGenerator()
         };
     }
@@ -70,92 +71,78 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
         _symbolTable = symbolTable;
     }
     
+    private sealed record InstanceGroups(
+        List<IGrouping<string, ComponentInstanceMetadata>> Conditional,
+        List<IGrouping<string, ComponentInstanceMetadata>> Loop,
+        List<ComponentInstanceMetadata> Static);
+
+    
+    private static InstanceGroups GroupInstances(CodeGenerationContext context) => new(
+        context.ComponentInstances.Where(c => c.ConditionalContext != null).GroupBy(c => c.ConditionalContext!).ToList(),
+        context.ComponentInstances.Where(c => c.LoopContext != null).GroupBy(c => c.LoopContext!).ToList(),
+        context.ComponentInstances.Where(c => c.ConditionalContext == null && c.LoopContext == null).ToList());
+
+    private static string LoopContextName(string loopContext) =>
+        loopContext.Replace(".", "_").Replace("this_", "");
+
     public string GenerateInstanceFields(CodeGenerationContext context)
     {
         var code = new StringBuilder();
-        
-        // Group by conditional/loop context
-        var conditionalComponents = context.ComponentInstances
-            .Where(c => c.ConditionalContext != null)
-            .GroupBy(c => c.ConditionalContext);
-            
-        var loopComponents = context.ComponentInstances
-            .Where(c => c.LoopContext != null)
-            .GroupBy(c => c.LoopContext);
-            
-        var staticComponents = context.ComponentInstances
-            .Where(c => c.ConditionalContext == null && c.LoopContext == null);
-        
-        // Generate conditional component fields
-        foreach (var group in conditionalComponents)
+        var groups = GroupInstances(context);
+
+        foreach (var group in groups.Conditional)
         {
-            var contextName = SanitizeIdentifier(group.Key!);
-            code.AppendLine($"    private __if_{contextName}_comp: {group.First().ComponentType} | null = null;");
-            code.AppendLine($"    private __if_{contextName}_prev = false;");
+            var name = SanitizeIdentifier(group.Key);
+            code.AppendLine($"    private __if_{name}_comp: {group.First().ComponentType} | null = null;");
+            code.AppendLine($"    private __if_{name}_prev = false;");
         }
-        
-        // Generate loop component fields
-        foreach (var group in loopComponents)
+
+        foreach (var group in groups.Loop)
         {
-            var contextName = group.Key!.Replace(".", "_").Replace("this_", "");
-            code.AppendLine($"    private __foreach_{contextName}_instances: Map<any, {group.First().ComponentType}> = new Map();");
+            var name = LoopContextName(group.Key);
+            code.AppendLine($"    private __foreach_{name}_instances: Map<any, {group.First().ComponentType}> = new Map();");
         }
-        
-        // Generate static component fields
-        foreach (var comp in staticComponents)
+
+        foreach (var comp in groups.Static)
         {
             code.AppendLine($"    private __{comp.InstanceVar}: {comp.ComponentType} | null = null;");
         }
-        
+
         return code.ToString();
     }
     
     public string GenerateChildDisposal(CodeGenerationContext context)
     {
-        var code = new StringBuilder();
-        
         if (!context.ComponentInstances.Any())
             return "";
-        
+
+        var code = new StringBuilder();
+        var groups = GroupInstances(context);
+
         code.AppendLine();
         code.AppendLine("    // Dispose child components (compiler-generated)");
         code.AppendLine("    __disposeChildren(): void {");
-        
-        // Group by conditional/loop context
-        var conditionalComponents = context.ComponentInstances
-            .Where(c => c.ConditionalContext != null)
-            .GroupBy(c => c.ConditionalContext);
-            
-        var loopComponents = context.ComponentInstances
-            .Where(c => c.LoopContext != null)
-            .GroupBy(c => c.LoopContext);
-            
-        var staticComponents = context.ComponentInstances
-            .Where(c => c.ConditionalContext == null && c.LoopContext == null);
-        
-        // Dispose conditional components
-        foreach (var group in conditionalComponents)
+
+        foreach (var group in groups.Conditional)
         {
-            var contextName = SanitizeIdentifier(group.Key!);
-            code.AppendLine($"        this.__if_{contextName}_comp?.__dispose();");
+            var name = SanitizeIdentifier(group.Key);
+            code.AppendLine($"        this.__if_{name}_comp?.__dispose();");
         }
-        
-        // Dispose loop components
-        foreach (var group in loopComponents)
+
+        foreach (var group in groups.Loop)
         {
-            var contextName = group.Key!.Replace(".", "_").Replace("this_", "");
-            code.AppendLine($"        this.__foreach_{contextName}_instances.forEach(comp => comp.__dispose());");
-            code.AppendLine($"        this.__foreach_{contextName}_instances.clear();");
+            var name = LoopContextName(group.Key);
+            code.AppendLine($"        this.__foreach_{name}_instances.forEach(comp => comp.__dispose());");
+            code.AppendLine($"        this.__foreach_{name}_instances.clear();");
         }
-        
-        // Dispose static components
-        foreach (var comp in staticComponents)
+
+        foreach (var comp in groups.Static)
         {
             code.AppendLine($"        this.__{comp.InstanceVar}?.__dispose();");
         }
-        
+
         code.AppendLine("    }");
-        
+
         return code.ToString();
     }
     
@@ -170,17 +157,17 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
             SymbolTable = _symbolTable
         };
         
-        // Reset var counter for each template
+        
         context.ResetVarCounter();
         
-        // Generate render method signature
+        
         code.AppendLine("public __render(container: HTMLElement): void {");
         code.AppendLine("    this.__container = container;");
         code.AppendLine("    this.__renderScheduled = false;");
         code.AppendLine("    container.innerHTML = '';");
         code.AppendLine();
         
-        // Generate DOM nodes
+        
         foreach (var node in template.Nodes)
         {
             code.Append(GenerateNode(node, context));
@@ -188,10 +175,10 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
         
         code.AppendLine();
         
-        // Focus preservation is automatic with differential DOM updates
-        // Elements are not destroyed, so focus and selection are maintained
         
-        // Lifecycle hooks
+        
+        
+        
         code.AppendLine("    if (!this.__mounted && (this as any).onMounted) {");
         code.AppendLine("        this.__mounted = true;");
         code.AppendLine("        setTimeout(() => (this as any).onMounted?.(), 0);");
@@ -201,14 +188,14 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
         
         code.AppendLine("}");
         
-        // Append child disposal method
+        
         var childDisposal = GenerateChildDisposal(context);
         if (!string.IsNullOrEmpty(childDisposal))
         {
             code.Append(childDisposal);
         }
         
-        // Prepend instance fields if any components were generated
+        
         var instanceFields = GenerateInstanceFields(context);
         if (!string.IsNullOrEmpty(instanceFields))
         {
@@ -220,7 +207,7 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
     
     private string GenerateNode(TemplateNode node, CodeGenerationContext context)
     {
-        // Handle directives with special child context first
+        
         if (node is TemplateIfDirective ifDir)
         {
             return GenerateIfWithChildren(ifDir, context);
@@ -234,26 +221,26 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
             return GenerateSwitchWithChildren(switchDir, context);
         }
         
-        // Check if this element has static content we can optimize
+        
         if (node is TemplateElement element && _staticAnalyzer.IsStatic(element))
         {
             return GenerateStaticElement(element, context);
         }
         
-        // Try each generator for dynamic content
+        
         foreach (var generator in _generators)
         {
             if (generator.CanGenerate(node))
             {
                 var result = new StringBuilder(generator.Generate(node, context));
                 
-                // Handle children for elements
+                
                 if (node is TemplateElement elem && elem.ChildNodes.Any())
                 {
-                    // Determine parent variable for children
+                    
                     string childParent = context.ParentVar;
                     
-                    // For components with slots
+                    
                     if (result.ToString().Contains("slotContent_"))
                     {
                         var match = System.Text.RegularExpressions.Regex.Match(result.ToString(), @"const (slotContent_\w+) = \[\]");
@@ -262,7 +249,7 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
                             childParent = match.Groups[1].Value;
                         }
                     }
-                    // For regular elements, extract element variable
+                    
                     else if (result.ToString().Contains("let el"))
                     {
                         var match = System.Text.RegularExpressions.Regex.Match(result.ToString(), @"let (el\d+):");
@@ -272,20 +259,10 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
                         }
                     }
                     
-                    // Generate children with proper parent context
-                    var childContext = new CodeGenerationContext
-                    {
-                        ParentVar = childParent,
-                        ClassName = context.ClassName,
-                        IndentLevel = context.IndentLevel,
-                        LoopVariables = context.LoopVariables,
-                        SymbolTable = context.SymbolTable,
-                        ConditionalContext = context.ConditionalContext,
-                        LoopContext = context.LoopContext,
-                        ComponentInstances = context.ComponentInstances
-                    };
                     
-                    // Generate children AFTER element creation
+                    var childContext = context.Child(parentVar: childParent);
+                    
+                    
                     foreach (var child in elem.ChildNodes)
                     {
                         result.Append(GenerateNode(child, childContext));
@@ -302,36 +279,29 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
     private string GenerateIfWithChildren(TemplateIfDirective ifNode, CodeGenerationContext context)
     {
         var code = new StringBuilder();
-        var condition = AddThisPrefix(ifNode.Condition, context.LoopVariables);
+        var condition = ExpressionHelper.AddThisPrefix(ifNode.Condition, context.LoopVariables);
         var contextName = SanitizeIdentifier(condition);
         
-        // Track current and previous state for disposal
+        
         code.AppendLine($"{context.Indent()}const __if_{contextName}_current = {condition};");
         code.AppendLine($"{context.Indent()}if (__if_{contextName}_current) {{");
         
-        var thenContext = new CodeGenerationContext
-        {
-            ParentVar = context.ParentVar,
-            ClassName = context.ClassName,
-            IndentLevel = context.IndentLevel + 1,
-            LoopVariables = context.LoopVariables,
-            SymbolTable = context.SymbolTable,
-            ConditionalContext = condition,
-            ComponentInstances = context.ComponentInstances  // Share same list!
-        };
+        var thenContext = context.Child(indentDelta: 1);
+        thenContext.LoopContext = null;
+        thenContext.ConditionalContext = condition;
         
-        // Generate children
+        
         foreach (var child in ifNode.ThenNodes)
         {
             code.Append(GenerateNode(child, thenContext));
         }
         
-        // Check if any components were added
+        
         var hasConditionalComponents = context.ComponentInstances.Any(c => c.ConditionalContext == condition);
         
         if (hasConditionalComponents)
         {
-            // Generate disposal code only if there are components
+            
             code.AppendLine($"{context.Indent()}}} else {{");
             code.AppendLine($"{context.Indent()}    // Dispose if was showing");
             code.AppendLine($"{context.Indent()}    if (this.__if_{contextName}_prev && this.__if_{contextName}_comp) {{");
@@ -343,12 +313,12 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
         }
         else
         {
-            // No components, just close the if block
+            
             code.AppendLine($"{context.Indent()}}}");
         }
         
-        // Note: elseIf and else branches not yet implemented for disposal
-        // Would need separate tracking per branch
+        
+        
         
         return code.ToString();
     }
@@ -358,26 +328,19 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
         var code = new StringBuilder();
         var itemVar = forEach.ItemVariable;
         var indexVar = forEach.IndexVariable ?? "index";
-        var collectionExpr = AddThisPrefix(forEach.CollectionExpression, context.LoopVariables);
-        var contextName = forEach.CollectionExpression.Replace(".", "_").Replace("this_", "");
+        var collectionExpr = ExpressionHelper.AddThisPrefix(forEach.CollectionExpression, context.LoopVariables);
+        var contextName = LoopContextName(forEach.CollectionExpression);
         
-        // Track loop variables
+        
         var loopVars = new HashSet<string>(context.LoopVariables) { itemVar, indexVar };
         
-        // Always declare map (components may be added during generation)
+        
         code.AppendLine($"{context.Indent()}const __new_{contextName}_map = new Map<any, any>();");
         code.AppendLine($"{context.Indent()}({collectionExpr} || []).forEach(({itemVar}, {indexVar}) => {{");
         
-        var bodyContext = new CodeGenerationContext
-        {
-            ParentVar = context.ParentVar,
-            ClassName = context.ClassName,
-            IndentLevel = context.IndentLevel + 1,
-            LoopVariables = loopVars,
-            SymbolTable = context.SymbolTable,
-            LoopContext = forEach.CollectionExpression,
-            ComponentInstances = context.ComponentInstances
-        };
+        var bodyContext = context.Child(indentDelta: 1, loopVariables: loopVars);
+        bodyContext.ConditionalContext = null;
+        bodyContext.LoopContext = forEach.CollectionExpression;
         
         foreach (var child in forEach.BodyNodes)
         {
@@ -386,7 +349,7 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
         
         code.AppendLine($"{context.Indent()}}});");
         
-        // Only generate disposal code if loop has components (check after generation)
+        
         var hasLoopComponents = context.ComponentInstances.Any(c => c.LoopContext == forEach.CollectionExpression);
         if (hasLoopComponents)
         {
@@ -408,33 +371,19 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
     private string GenerateSwitchWithChildren(TemplateSwitchDirective switchNode, CodeGenerationContext context)
     {
         var code = new StringBuilder();
-        var expr = AddThisPrefix(switchNode.Expression, context.LoopVariables);
+        var expr = ExpressionHelper.AddThisPrefix(switchNode.Expression, context.LoopVariables);
         
         code.AppendLine($"{context.Indent()}switch ({expr}) {{");
         
-        var caseContext = new CodeGenerationContext
-        {
-            ParentVar = context.ParentVar,
-            ClassName = context.ClassName,
-            IndentLevel = context.IndentLevel + 1,
-            LoopVariables = context.LoopVariables,
-            SymbolTable = context.SymbolTable,
-            ComponentInstances = context.ComponentInstances
-        };
+        var caseContext = context.Child(indentDelta: 1);
+        caseContext.ConditionalContext = null;
+        caseContext.LoopContext = null;
         
         foreach (var caseNode in switchNode.Cases)
         {
             code.AppendLine($"{caseContext.Indent()}case {caseNode.Value}:");
             
-            var caseBodyContext = new CodeGenerationContext
-            {
-                ParentVar = caseContext.ParentVar,
-                ClassName = caseContext.ClassName,
-                IndentLevel = caseContext.IndentLevel + 1,
-                LoopVariables = caseContext.LoopVariables,
-                SymbolTable = caseContext.SymbolTable,
-                ComponentInstances = caseContext.ComponentInstances
-            };
+            var caseBodyContext = caseContext.Child(indentDelta: 1);
             foreach (var child in caseNode.Nodes)
             {
                 code.Append(GenerateNode(child, caseBodyContext));
@@ -447,15 +396,7 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
         {
             code.AppendLine($"{caseContext.Indent()}default:");
             
-            var defaultContext = new CodeGenerationContext
-            {
-                ParentVar = caseContext.ParentVar,
-                ClassName = caseContext.ClassName,
-                IndentLevel = caseContext.IndentLevel + 1,
-                LoopVariables = caseContext.LoopVariables,
-                SymbolTable = caseContext.SymbolTable,
-                ComponentInstances = caseContext.ComponentInstances
-            };
+            var defaultContext = caseContext.Child(indentDelta: 1);
             foreach (var child in switchNode.DefaultCase.Nodes)
             {
                 code.Append(GenerateNode(child, defaultContext));
@@ -467,156 +408,27 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
         return code.ToString();
     }
     
-    private string AddThisPrefix(string expression, HashSet<string> loopVariables)
+    private static readonly (string Token, string Replacement)[] IdentifierSanitizers =
     {
-        expression = expression.Trim();
         
-        if (expression.StartsWith("this.") || expression.StartsWith("!this."))
-            return expression;
-        
-        // Handle negation
-        if (expression.StartsWith("!"))
-        {
-            var rest = expression.Substring(1).Trim();
-            if (!rest.StartsWith("this."))
-                return "!this." + rest;
-            return expression;
-        }
-        
-        // Simple identifier or property access
-        var firstPart = expression.Split('.', '(', ' ', '?', '!', '[', '=', '+', '-', '*', '/', '%', '&', '|', '<', '>')[0];
-        
-        if (loopVariables.Contains(firstPart))
-            return expression;
-        
-        // Simple cases - just add this.
-        if (!expression.Contains("(") && !expression.Contains(" ") && !expression.Contains("?"))
-            return "this." + expression;
-        
-        // Extract arrow function parameters to skip them
-        var arrowFunctionParams = new HashSet<string>();
-        var arrowMatches = System.Text.RegularExpressions.Regex.Matches(expression, @"\(([^)]+?)\)\s*=>");
-        foreach (System.Text.RegularExpressions.Match arrowMatch in arrowMatches)
-        {
-            var paramList = arrowMatch.Groups[1].Value;
-            // Extract parameter names, handling both "a, b" and "a: type, b: type"
-            foreach (var p in paramList.Split(','))
-            {
-                var trimmed = p.Trim();
-                // Remove type annotations if present (e.g., "a: number" -> "a")
-                var colonIndex = trimmed.IndexOf(':');
-                if (colonIndex > 0)
-                    trimmed = trimmed.Substring(0, colonIndex).Trim();
-                
-                // Only add if it's a valid identifier
-                if (!string.IsNullOrEmpty(trimmed) && char.IsLetter(trimmed[0]))
-                {
-                    arrowFunctionParams.Add(trimmed);
-                }
-            }
-        }
-        
-        // Also check for single parameter arrow functions: x => x * 2
-        // But not if preceded by ) which means it's part of multi-param arrow function
-        var singleParamMatches = System.Text.RegularExpressions.Regex.Matches(expression, @"(?<![)\w])\b([a-zA-Z_][a-zA-Z0-9_]*)\s*=>");
-        foreach (System.Text.RegularExpressions.Match singleMatch in singleParamMatches)
-        {
-            arrowFunctionParams.Add(singleMatch.Groups[1].Value);
-        }
-        
-        // Complex expressions - use regex to add this. to identifiers
-        var result = System.Text.RegularExpressions.Regex.Replace(
-            expression,
-            @"\b([a-zA-Z_][a-zA-Z0-9_]*)\b",
-            match =>
-            {
-                var identifier = match.Value;
-                var startIndex = match.Index;
-                
-                // Skip keywords, loop variables, and arrow function parameters
-                if (loopVariables.Contains(identifier) ||
-                    arrowFunctionParams.Contains(identifier) ||
-                    identifier == "true" || identifier == "false" || identifier == "null" ||
-                    identifier == "undefined" || identifier == "this" || identifier == "new" ||
-                    identifier == "typeof" || identifier == "void" || identifier == "delete" ||
-                    identifier == "in" || identifier == "of" || identifier == "return")
-                {
-                    return identifier;
-                }
-                
-                // Skip if preceded by dot (property access)
-                if (startIndex > 0 && expression[startIndex - 1] == '.')
-                    return identifier;
-                
-                // Skip if already prefixed with this.
-                if (startIndex >= 5 && expression.Substring(startIndex - 5, 5) == "this.")
-                    return identifier;
-                
-                // Skip if inside string literal (check for quotes before this position)
-                var beforeMatch = expression.Substring(0, startIndex);
-                int singleQuotes = 0, doubleQuotes = 0;
-                bool escaped = false;
-                
-                for (int i = 0; i < beforeMatch.Length; i++)
-                {
-                    char c = beforeMatch[i];
-                    if (c == '\\' && !escaped)
-                    {
-                        escaped = true;
-                        continue;
-                    }
-                    if (!escaped)
-                    {
-                        if (c == '\'') singleQuotes++;
-                        if (c == '"') doubleQuotes++;
-                    }
-                    escaped = false;
-                }
-                
-                // If odd number of quotes, we're inside a string
-                if (singleQuotes % 2 == 1 || doubleQuotes % 2 == 1)
-                    return identifier;
-                
-                return "this." + identifier;
-            });
-        
-        return result;
-    }
+        ("===", "_seq_"), ("!==", "_sneq_"), (">=", "_gte_"), ("<=", "_lte_"),
+        ("==", "_eq_"), ("!=", "_neq_"), ("&&", "_and_"), ("||", "_or_"),
+        (".", "_"), ("this_", ""), ("!", "not_"), (" ", ""),
+        (">", "_gt_"), ("<", "_lt_"),
+        ("(", "_"), (")", "_"), ("[", "_"), ("]", "_"), ("{", "_"), ("}", "_"),
+        ("+", "_plus_"), ("-", "_minus_"), ("*", "_mul_"), ("/", "_div_"), ("%", "_mod_"),
+        ("&", "_amp_"), ("|", "_pipe_"), ("^", "_xor_"), ("~", "_not_"),
+        ("?", "_q_"), (":", "_colon_")
+    };
 
     private static string SanitizeIdentifier(string expression)
     {
-        return expression
-            .Replace(".", "_")
-            .Replace("this_", "")
-            .Replace("!", "not_")
-            .Replace(" ", "")
-            .Replace(">", "_gt_")
-            .Replace("<", "_lt_")
-            .Replace(">=", "_gte_")
-            .Replace("<=", "_lte_")
-            .Replace("==", "_eq_")
-            .Replace("===", "_seq_")
-            .Replace("!=", "_neq_")
-            .Replace("!==", "_sneq_")
-            .Replace("&&", "_and_")
-            .Replace("||", "_or_")
-            .Replace("(", "_")
-            .Replace(")", "_")
-            .Replace("[", "_")
-            .Replace("]", "_")
-            .Replace("{", "_")
-            .Replace("}", "_")
-            .Replace("+", "_plus_")
-            .Replace("-", "_minus_")
-            .Replace("*", "_mul_")
-            .Replace("/", "_div_")
-            .Replace("%", "_mod_")
-            .Replace("&", "_amp_")
-            .Replace("|", "_pipe_")
-            .Replace("^", "_xor_")
-            .Replace("~", "_not_")
-            .Replace("?", "_q_")
-            .Replace(":", "_colon_");
+        foreach (var (token, replacement) in IdentifierSanitizers)
+        {
+            expression = expression.Replace(token, replacement);
+        }
+
+        return expression;
     }
     
     private string GenerateStaticElement(TemplateElement element, CodeGenerationContext context)
@@ -624,20 +436,19 @@ public sealed class TemplateCodeGenerator : ICodeGenerator
         var code = new StringBuilder();
         var elemVar = context.NextVar();
         
-        // Generate HTML string for entire static subtree
+        
         var html = _htmlGenerator.GenerateHtml(new List<TemplateNode> { element });
+        var escapedHtml = ExpressionHelper.EscapeString(html);
         
-        // Escape for JavaScript string
-        var escapedHtml = html
-            .Replace("\\", "\\\\")
-            .Replace("'", "\\'")
-            .Replace("\r", "")
-            .Replace("\n", "\\n");
         
-        // Create container and set innerHTML
-        code.AppendLine($"{context.Indent()}const {elemVar} = document.createElement('div');");
-        code.AppendLine($"{context.Indent()}{elemVar}.innerHTML = '{escapedHtml}';");
-        code.AppendLine($"{context.Indent()}{context.ParentVar}.appendChild({elemVar}.firstElementChild!);");
+        var tplVar = $"{elemVar}Tpl";
+        code.AppendLine($"{context.Indent()}let {tplVar} = this.__cacheStore.get('{tplVar}') as HTMLTemplateElement | undefined;");
+        code.AppendLine($"{context.Indent()}if (!{tplVar}) {{");
+        code.AppendLine($"{context.Indent()}    {tplVar} = document.createElement('template');");
+        code.AppendLine($"{context.Indent()}    {tplVar}.innerHTML = '{escapedHtml}';");
+        code.AppendLine($"{context.Indent()}    this.__cacheStore.set('{tplVar}', {tplVar});");
+        code.AppendLine($"{context.Indent()}}}");
+        code.AppendLine($"{context.Indent()}{context.ParentVar}.appendChild({tplVar}.content.firstElementChild!.cloneNode(true));");
         
         return code.ToString();
     }

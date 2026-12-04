@@ -4,10 +4,10 @@ using Soft.Compiler.Abstractions;
 
 namespace Soft.Compiler.Emit.Processors;
 
-/// <summary>
-/// Handles @soft:* directive attributes.
-/// Provides namespaced directives for better organization.
-/// </summary>
+
+
+
+
 public class SoftDirectiveProcessor : IAttributeProcessor
 {
     public bool CanProcess(TemplateAttribute attribute)
@@ -31,7 +31,7 @@ public class SoftDirectiveProcessor : IAttributeProcessor
     
     private string ProcessSlot(TemplateAttribute attribute, string elemVar, AttributeProcessingContext context)
     {
-        // @soft:slot="header" - named slot
+        
         var slotName = attribute.Value ?? "default";
         var code = new StringBuilder();
         
@@ -56,7 +56,7 @@ public class SoftDirectiveProcessor : IAttributeProcessor
     
     private string ProcessClass(TemplateAttribute attribute, string elemVar, AttributeProcessingContext context)
     {
-        // @soft:class="{ active: isActive, disabled: isDisabled }"
+        
         var classExpr = attribute.Value ?? "{}";
         var code = new StringBuilder();
         
@@ -71,7 +71,7 @@ public class SoftDirectiveProcessor : IAttributeProcessor
     
     private string ProcessStyle(TemplateAttribute attribute, string elemVar, AttributeProcessingContext context)
     {
-        // @soft:style="{ color: textColor, fontSize: size + 'px' }"
+        
         var styleExpr = attribute.Value ?? "{}";
         var code = new StringBuilder();
         

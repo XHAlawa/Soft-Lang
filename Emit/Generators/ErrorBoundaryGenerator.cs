@@ -4,10 +4,10 @@ using Soft.Compiler.Abstractions;
 
 namespace Soft.Compiler.Emit.Generators;
 
-/// <summary>
-/// Generates error boundary wrapper for components.
-/// Handles <ErrorBoundary> custom element.
-/// </summary>
+
+
+
+
 public class ErrorBoundaryGenerator : INodeGenerator
 {
     public bool CanGenerate(TemplateNode node)
@@ -30,7 +30,7 @@ public class ErrorBoundaryGenerator : INodeGenerator
         code.AppendLine($"{context.Indent()}");
         code.AppendLine($"{context.Indent()}try {{");
         
-        // Children will be generated here by orchestrator
+        
         code.AppendLine($"{context.Indent()}    // Child content");
         
         code.AppendLine($"{context.Indent()}}} catch (error) {{");

@@ -3,15 +3,15 @@ using System.Text.RegularExpressions;
 
 namespace Soft.Compiler.Emit;
 
-/// <summary>
-/// Generates code for @Watch decorated methods.
-/// Transforms methods into property watchers.
-/// </summary>
+
+
+
+
 public class WatchCodeGenerator
 {
     public string ProcessWatchDecorators(string code)
     {
-        // Early return if no @Watch decorators
+        
         if (!code.Contains("@Watch"))
             return code;
         
@@ -23,12 +23,12 @@ public class WatchCodeGenerator
         {
             var line = lines[i];
             
-            // Check for @Watch decorator
+            
             if (line.Trim().StartsWith("@Watch"))
             {
                 var watchInfo = ParseWatchDecorator(line);
                 
-                // Next line should be the method
+                
                 if (i + 1 < lines.Length)
                 {
                     var methodLine = lines[i + 1];
@@ -39,8 +39,8 @@ public class WatchCodeGenerator
                         watchInfo.MethodName = match.Groups[1].Value;
                         watchers.Add(watchInfo);
                         
-                        // Skip @Watch line, keep method as-is
-                        i++; // Skip to method line
+                        
+                        i++; 
                         result.AppendLine(lines[i]);
                         continue;
                     }
@@ -50,7 +50,7 @@ public class WatchCodeGenerator
             result.AppendLine(line);
         }
         
-        // Add watcher registration in constructor
+        
         if (watchers.Any())
         {
             result = AddWatcherRegistration(result.ToString(), watchers);
@@ -63,7 +63,7 @@ public class WatchCodeGenerator
     {
         var info = new WatcherInfo();
         
-        // Parse @Watch('propertyName', deep, immediate) or @Watch('propertyName', deep: true, immediate: true)
+        
         var singleMatch = Regex.Match(line, @"@Watch\s*\(\s*['""]([^'""]+)['""]");
         if (singleMatch.Success)
         {
@@ -71,7 +71,7 @@ public class WatchCodeGenerator
         }
         else
         {
-            // Array of properties: @Watch(['prop1', 'prop2'], deep)
+            
             var arrayMatch = Regex.Match(line, @"@Watch\s*\(\s*\[([^\]]+)\]");
             if (arrayMatch.Success)
             {
@@ -83,8 +83,8 @@ public class WatchCodeGenerator
             }
         }
         
-        // Parse options as parameters (not object)
-        // Supports: deep, immediate, deep: true, immediate: true
+        
+        
         if (line.Contains("deep"))
         {
             info.Deep = true;
@@ -108,19 +108,19 @@ public class WatchCodeGenerator
             var line = lines[i];
             result.AppendLine(line);
             
-            // Find constructor
+            
             if (!constructorFound && line.Trim().StartsWith("constructor("))
             {
                 constructorFound = true;
                 
-                // Find opening brace
+                
                 while (i < lines.Length && !lines[i].Contains("{"))
                 {
                     i++;
                     result.AppendLine(lines[i]);
                 }
                 
-                // Add watcher registration
+                
                 result.AppendLine("        // Register property watchers");
                 foreach (var watcher in watchers)
                 {
@@ -130,7 +130,7 @@ public class WatchCodeGenerator
                     if (watcher.Deep) options.Add("deep: true");
                     if (watcher.Immediate) options.Add("immediate: true");
                     
-                    // Generate options object only if needed
+                    
                     var optionsStr = options.Any() ? $", {{ {string.Join(", ", options)} }}" : "";
                     
                     if (watcher.Properties.Count == 1)

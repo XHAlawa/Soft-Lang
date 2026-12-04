@@ -19,7 +19,7 @@ public class FixCommand : Command
         
         Console.WriteLine($"🔧 Soft Project Auto-Fix (v{version})\n");
         
-        // Check if this is a Soft project
+        
         var generatedPath = Path.Combine(currentDir, "generated");
         if (!Directory.Exists(generatedPath))
         {
@@ -28,7 +28,7 @@ public class FixCommand : Command
             return;
         }
         
-        // Find router.d.ts in compiler installation
+        
         var possiblePaths = new[]
         {
             Path.Combine(AppContext.BaseDirectory, "Runtime", "router.d.ts"),
@@ -53,7 +53,7 @@ public class FixCommand : Command
             return;
         }
         
-        // Copy router.d.ts to generated folder
+        
         var destFile = Path.Combine(generatedPath, "router.d.ts");
         File.Copy(sourceFile, destFile, overwrite: true);
         
@@ -64,7 +64,7 @@ public class FixCommand : Command
         Console.WriteLine($"   Destination: {destFile}");
         fixesApplied++;
         
-        // Also copy to dist if it exists
+        
         var distPath = Path.Combine(currentDir, "dist");
         if (Directory.Exists(distPath))
         {
@@ -73,12 +73,12 @@ public class FixCommand : Command
             Console.WriteLine($"   Also copied to: {distDestFile}");
         }
         
-        // Future fixes will be added here automatically
-        // Each new compiler version can add new fix logic
-        // Examples:
-        // - Fix #2: Update package.json dependencies
-        // - Fix #3: Migrate deprecated syntax
-        // - Fix #4: Update configuration files
+        
+        
+        
+        
+        
+        
         
         Console.WriteLine($"\n✅ Project fixed! ({fixesApplied} fix(es) applied)");
         Console.WriteLine("\nYou can now run:");

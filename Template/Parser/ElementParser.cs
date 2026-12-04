@@ -4,10 +4,10 @@ using Soft.Compiler.Models;
 
 namespace Soft.Compiler.Template.Parser;
 
-/// <summary>
-/// Parses HTML elements and their attributes.
-/// Extracted from monolithic parser.
-/// </summary>
+
+
+
+
 public class ElementParser : BaseParser
 {
     private readonly AttributeParser _attributeParser;
@@ -40,7 +40,7 @@ public class ElementParser : BaseParser
         
         SkipWhitespace();
         
-        // Parse attributes
+        
         while (!IsAtEnd() && Peek() != '>' && !(Peek() == '/' && LookAhead(1) == '>'))
         {
             var attrName = ParseAttributeName();
@@ -76,7 +76,7 @@ public class ElementParser : BaseParser
             return element;
         }
         
-        // Parse children
+        
         var lastPosition = -1;
         var stuckCount = 0;
         
@@ -84,14 +84,14 @@ public class ElementParser : BaseParser
         {
             var currentPosition = _context.Position;
             
-            // Detect infinite loop
+            
             if (currentPosition == lastPosition)
             {
                 stuckCount++;
                 if (stuckCount > 3)
                 {
                     ReportError("TMPL004", $"Parser stuck parsing children of <{tagName}> at position {currentPosition}");
-                    Advance(); // Force advance
+                    Advance(); 
                     stuckCount = 0;
                 }
             }
@@ -123,7 +123,7 @@ public class ElementParser : BaseParser
             }
             else if (!IsAtEnd())
             {
-                // If parseNodeFunc returns null and we're not at a closing tag, advance to prevent infinite loop
+                
                 if (Peek() != '<' || LookAhead(1) != '/')
                 {
                     Advance();

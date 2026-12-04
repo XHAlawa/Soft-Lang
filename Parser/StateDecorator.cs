@@ -1,8 +1,8 @@
 namespace Soft.Compiler.Parser;
 
-/// <summary>
-/// Represents @State decorator for global state properties.
-/// </summary>
+
+
+
 public class StateDecorator
 {
     public string PropertyName { get; set; } = "";

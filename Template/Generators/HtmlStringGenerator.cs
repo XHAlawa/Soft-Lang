@@ -3,11 +3,16 @@ using Soft.Compiler.Template;
 
 namespace Soft.Compiler.Template.Generators;
 
-/// <summary>
-/// Generates HTML string from static template nodes.
-/// </summary>
+
+
+
 public class HtmlStringGenerator
 {
+    private static readonly HashSet<string> SelfClosingTags = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "input", "br", "hr", "img", "meta", "link"
+    };
+
     public string GenerateHtml(List<TemplateNode> nodes)
     {
         var html = new StringBuilder();
@@ -37,7 +42,7 @@ public class HtmlStringGenerator
     {
         html.Append($"<{element.TagName}");
         
-        // Attributes
+        
         foreach (var attr in element.Attributes)
         {
             if (!string.IsNullOrEmpty(attr.Value))
@@ -50,7 +55,7 @@ public class HtmlStringGenerator
             }
         }
         
-        // Self-closing tags
+        
         if (IsSelfClosing(element.TagName) && !element.ChildNodes.Any())
         {
             html.Append(" />");
@@ -59,7 +64,7 @@ public class HtmlStringGenerator
         
         html.Append(">");
         
-        // Children
+        
         foreach (var child in element.ChildNodes)
         {
             AppendNode(html, child);
@@ -68,11 +73,7 @@ public class HtmlStringGenerator
         html.Append($"</{element.TagName}>");
     }
     
-    private bool IsSelfClosing(string tagName)
-    {
-        var selfClosing = new[] { "input", "br", "hr", "img", "meta", "link" };
-        return selfClosing.Contains(tagName.ToLower());
-    }
+    private static bool IsSelfClosing(string tagName) => SelfClosingTags.Contains(tagName);
     
     private string EscapeHtml(string text)
     {

@@ -2,10 +2,10 @@ using Soft.Compiler.Models;
 
 namespace Soft.Compiler.Template.Parser;
 
-/// <summary>
-/// Shared parsing state across all parsers.
-/// Prevents state synchronization issues.
-/// </summary>
+
+
+
+
 public class ParsingContext
 {
     public string Source { get; set; } = "";

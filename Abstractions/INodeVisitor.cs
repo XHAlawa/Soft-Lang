@@ -2,10 +2,10 @@ using Soft.Compiler.Template;
 
 namespace Soft.Compiler.Abstractions;
 
-/// <summary>
-/// Visitor pattern for traversing template AST nodes.
-/// </summary>
-/// <typeparam name="TResult">Result type returned by visit methods</typeparam>
+
+
+
+
 public interface INodeVisitor<TResult>
 {
     TResult Visit(TemplateRoot node);

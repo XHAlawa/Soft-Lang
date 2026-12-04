@@ -3,10 +3,10 @@ using Soft.Compiler.Models;
 
 namespace Soft.Compiler.Template.Lexer;
 
-/// <summary>
-/// Tokenizes template source into a stream of tokens.
-/// Separates lexical analysis from parsing.
-/// </summary>
+
+
+
+
 public class TemplateLexer
 {
     private readonly string _source;
@@ -48,7 +48,7 @@ public class TemplateLexer
         var location = CreateLocation();
         var ch = Peek();
         
-        // HTML/Template structure
+        
         if (ch == '<')
         {
             if (LookAhead(1) == '!' && LookAhead(2) == '-' && LookAhead(3) == '-')
@@ -118,25 +118,25 @@ public class TemplateLexer
             return new Token(TokenKind.Comma, ",", location);
         }
         
-        // Directive
+        
         if (ch == '@')
         {
             return ScanDirective();
         }
         
-        // String literals
+        
         if (ch == '"' || ch == '\'')
         {
             return ScanString(ch);
         }
         
-        // Identifier
+        
         if (char.IsLetter(ch) || ch == '_')
         {
             return ScanIdentifier();
         }
         
-        // Text content (between tags)
+        
         return ScanText();
     }
     
@@ -145,7 +145,7 @@ public class TemplateLexer
         var location = CreateLocation();
         var sb = new StringBuilder();
         
-        // Skip <!--
+        
         Advance(); Advance(); Advance(); Advance();
         
         while (!IsAtEnd())
@@ -164,7 +164,7 @@ public class TemplateLexer
     private Token ScanDirective()
     {
         var location = CreateLocation();
-        Advance(); // Skip @
+        Advance(); 
         
         var sb = new StringBuilder();
         while (!IsAtEnd() && (char.IsLetterOrDigit(Peek()) || Peek() == '_'))
@@ -178,19 +178,19 @@ public class TemplateLexer
     private Token ScanString(char quote)
     {
         var location = CreateLocation();
-        Advance(); // Skip opening quote
+        Advance(); 
         
         var sb = new StringBuilder();
         while (!IsAtEnd() && Peek() != quote)
         {
             if (Peek() == '\\' && LookAhead(1) == quote)
             {
-                Advance(); // Skip backslash
+                Advance(); 
             }
             sb.Append(Advance());
         }
         
-        if (!IsAtEnd()) Advance(); // Skip closing quote
+        if (!IsAtEnd()) Advance(); 
         
         return new Token(TokenKind.String, sb.ToString(), location);
     }

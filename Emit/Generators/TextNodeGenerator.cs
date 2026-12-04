@@ -12,7 +12,7 @@ public class TextNodeGenerator : INodeGenerator
     {
         var text = (TemplateText)node;
         
-        // Skip whitespace-only text nodes
+        
         if (string.IsNullOrWhiteSpace(text.Content))
         {
             return "";

@@ -49,7 +49,7 @@ public sealed class DevCommand : Command
 
     private static void Execute(string projectRoot, int port, bool openBrowser, int? autocloseSeconds, bool verbose)
     {
-        var serviceProvider = BuildServiceProvider();
+        var serviceProvider = CompilerServiceProvider.Create();
         var diagnosticReporter = serviceProvider.GetRequiredService<IDiagnosticReporter>();
 
         var config = SoftConfigLoader.LoadFromProject(projectRoot);
@@ -63,7 +63,7 @@ public sealed class DevCommand : Command
         ConsoleUtilities.WriteInfo($"  Server:  http://localhost:{port}");
         Console.WriteLine();
 
-        // Initial build
+        
         ConsoleUtilities.WriteInfo("Building...");
         if (verbose)
         {
@@ -85,7 +85,7 @@ public sealed class DevCommand : Command
             ConsoleUtilities.WriteError("Initial build failed. Fix errors and save to retry.");
         }
 
-        // Start HTTP server serving from dist/
+        
         var distPath = config.GetOutputPath();
         Directory.CreateDirectory(distPath);
         
@@ -95,17 +95,17 @@ public sealed class DevCommand : Command
         ConsoleUtilities.WriteSuccess($"Server running at http://localhost:{port}");
         Console.WriteLine();
 
-        // Open browser
+        
         if (openBrowser && result.Success)
         {
             OpenBrowser($"http://localhost:{port}");
         }
 
-        // Start file watcher
+        
         var sourcePath = config.GetSourcePath();
         if (Directory.Exists(sourcePath))
         {
-            // Auto-close tracking
+            
             var lastActivity = DateTime.UtcNow;
             var effectiveTimeout = autocloseSeconds ?? config.AutoCloseTimeout;
             var autocloseMs = effectiveTimeout > 0 ? effectiveTimeout * 1000 : 0;
@@ -142,7 +142,7 @@ public sealed class DevCommand : Command
             }
             Console.WriteLine();
 
-            // Wait for Ctrl+C or auto-close timeout
+            
             var exitEvent = new ManualResetEvent(false);
             Console.CancelKeyPress += (_, e) =>
             {
@@ -215,14 +215,8 @@ public sealed class DevCommand : Command
         }
         catch
         {
-            // Ignore browser open failures
+            
         }
     }
 
-    private static IServiceProvider BuildServiceProvider()
-    {
-        var services = new ServiceCollection();
-        services.AddSoftCompiler();
-        return services.BuildServiceProvider();
-    }
 }

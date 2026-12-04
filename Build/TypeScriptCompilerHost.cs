@@ -68,7 +68,7 @@ public sealed class TypeScriptCompilerHost
         if (_verbose) Console.WriteLine("[VERBOSE] Waiting for TypeScript compiler to finish...");
         var startTime = DateTime.UtcNow;
         
-        // Stream output in real-time if verbose
+        
         var outputBuilder = new System.Text.StringBuilder();
         var errorBuilder = new System.Text.StringBuilder();
         
@@ -95,7 +95,7 @@ public sealed class TypeScriptCompilerHost
         }
         else
         {
-            // CRITICAL FIX: Read output asynchronously to prevent deadlock
+            
             var outputTask = process.StandardOutput.ReadToEndAsync();
             var errorsTask = process.StandardError.ReadToEndAsync();
             
@@ -105,7 +105,7 @@ public sealed class TypeScriptCompilerHost
             errorBuilder.Append(errorsTask.Result);
         }
         
-        // Add timeout: 60 seconds for TypeScript compilation
+        
         var timeout = TimeSpan.FromSeconds(60);
         if (!process.WaitForExit((int)timeout.TotalMilliseconds))
         {
@@ -123,7 +123,7 @@ public sealed class TypeScriptCompilerHost
         var output = outputBuilder.ToString();
         var errors = errorBuilder.ToString();
 
-        // TypeScript outputs errors to stdout, not stderr
+        
         if (!string.IsNullOrWhiteSpace(output))
         {
             ParseTypeScriptDiagnostics(output);
@@ -183,17 +183,17 @@ public sealed class TypeScriptCompilerHost
     {
         var args = new List<string>();
 
-        // Check if tsconfig.json exists in project root
+        
         var tsconfigPath = Path.Combine(_config.ProjectRoot, "tsconfig.json");
         if (File.Exists(tsconfigPath))
         {
-            // Use tsconfig.json with absolute path
+            
             var absolutePath = Path.GetFullPath(tsconfigPath);
             args.Add($"--project \"{absolutePath}\"");
             return string.Join(" ", args);
         }
 
-        // Fallback to manual configuration
+        
         args.Add($"--outDir \"{_config.GetOutputPath()}\"");
         args.Add($"--rootDir \"{_config.GetGeneratedPath()}\"");
         args.Add("--target ES2022");
@@ -213,7 +213,7 @@ public sealed class TypeScriptCompilerHost
             args.Add("--declaration");
         }
 
-        // Add all TypeScript files from generated directory
+        
         var generatedPath = _config.GetGeneratedPath();
         var tsFiles = Directory.GetFiles(generatedPath, "*.ts", SearchOption.AllDirectories);
         foreach (var file in tsFiles)

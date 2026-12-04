@@ -3,14 +3,14 @@ using System.Text.RegularExpressions;
 
 namespace Soft.Compiler.Emit;
 
-/// <summary>
-/// Generates code for @Prop decorated properties with validation.
-/// </summary>
+
+
+
 public class PropsCodeGenerator
 {
     public string ProcessPropDecorators(string code)
     {
-        // Early return if no @Prop decorators
+        
         if (!code.Contains("@Prop"))
             return code;
         
@@ -22,16 +22,16 @@ public class PropsCodeGenerator
         {
             var line = lines[i];
             
-            // Check for @Prop decorator
+            
             if (line.Trim().StartsWith("@Prop"))
             {
                 var propInfo = ParsePropDecorator(line);
                 
-                // Next line should be the property
+                
                 if (i + 1 < lines.Length)
                 {
                     var propLine = lines[i + 1];
-                    // Match property name and type (including function types)
+                    
                     var match = Regex.Match(propLine, @"(\w+)\s*:\s*(.+?);");
                     
                     if (match.Success)
@@ -40,17 +40,17 @@ public class PropsCodeGenerator
                         propInfo.Type = match.Groups[2].Value.Trim();
                         props.Add(propInfo);
                         
-                        // Skip @Prop line and generate validated property
-                        i++; // Skip property line
                         
-                        // Generate getter/setter with validation
+                        i++; 
+                        
+                        
                         result.AppendLine($"    private _{propInfo.Name}: {propInfo.Type};");
                         result.AppendLine($"    get {propInfo.Name}(): {propInfo.Type} {{");
                         result.AppendLine($"        return this._{propInfo.Name};");
                         result.AppendLine($"    }}");
                         result.AppendLine($"    set {propInfo.Name}(value: {propInfo.Type}) {{");
                         
-                        // Add validation
+                        
                         if (propInfo.Required)
                         {
                             result.AppendLine($"        if (value === undefined || value === null) {{");
@@ -65,7 +65,7 @@ public class PropsCodeGenerator
                             result.AppendLine($"        }}");
                         }
                         
-                        // Prop change detection and re-render
+                        
                         result.AppendLine($"        const changed = this._{propInfo.Name} !== value;");
                         result.AppendLine($"        this._{propInfo.Name} = value;");
                         result.AppendLine($"        ");
@@ -85,7 +85,7 @@ public class PropsCodeGenerator
             result.AppendLine(line);
         }
         
-        // Add prop initialization in constructor
+        
         if (props.Any())
         {
             result = AddPropInitialization(result.ToString(), props);
@@ -98,7 +98,7 @@ public class PropsCodeGenerator
     {
         var info = new PropInfo();
         
-        // Parse @Prop({ type: String, required: true, default: 'value' })
+        
         if (line.Contains("required"))
         {
             info.Required = true;
@@ -130,19 +130,19 @@ public class PropsCodeGenerator
             var line = lines[i];
             result.AppendLine(line);
             
-            // Find constructor
+            
             if (!constructorFound && line.Trim().StartsWith("constructor("))
             {
                 constructorFound = true;
                 
-                // Find opening brace
+                
                 while (i < lines.Length && !lines[i].Contains("{"))
                 {
                     i++;
                     result.AppendLine(lines[i]);
                 }
                 
-                // Add prop initialization
+                
                 result.AppendLine("        // Initialize props with defaults");
                 foreach (var prop in props)
                 {

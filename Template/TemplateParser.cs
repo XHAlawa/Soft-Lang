@@ -6,11 +6,11 @@ using Soft.Compiler.Language;
 
 namespace Soft.Compiler.Template;
 
-/// <summary>
-/// Slim orchestrator using specialized parsers.
-/// BEFORE: 609 lines
-/// AFTER: 195 lines
-/// </summary>
+
+
+
+
+
 public sealed class TemplateParser : ITemplateParser
 {
     private readonly IDiagnosticReporter _diagnosticReporter;
@@ -44,7 +44,7 @@ public sealed class TemplateParser : ITemplateParser
             NodeIdCounter = 0
         };
         
-        // Initialize all sub-parsers with shared context
+        
         _elementParser.Initialize(_context);
         _expressionParser.Initialize(_context);
         _textParser.Initialize(_context);
@@ -94,20 +94,20 @@ public sealed class TemplateParser : ITemplateParser
             return _elementParser.ParseElement(ParseNode);
         }
         
-        // Parse @ as directive if it looks like @identifier(...) syntax
-        // Check for @if(...), @foreach(...), @switch(...), etc.
+        
+        
         if (Peek() == '@')
         {
-            // Look ahead to see if this is a directive pattern: @identifier(
+            
             var pos = _context.Position + 1;
             while (pos < _context.Source.Length && (char.IsLetterOrDigit(_context.Source[pos]) || _context.Source[pos] == '_'))
                 pos++;
             
-            // Skip whitespace after identifier
+            
             while (pos < _context.Source.Length && char.IsWhiteSpace(_context.Source[pos]))
                 pos++;
             
-            // If followed by (, it's a directive
+            
             if (pos < _context.Source.Length && _context.Source[pos] == '(')
             {
                 return ParseDirective();
@@ -151,8 +151,8 @@ public sealed class TemplateParser : ITemplateParser
         var directiveName = _expressionParser.ParseIdentifier();
         var lowerName = directiveName.ToLowerInvariant();
         
-        // Check for directive keywords BEFORE treating as expression
-        // @if(...), @foreach(...), @switch(...), @form(...), @L(...) are directives, not expressions
+        
+        
         if (lowerName == "if" || lowerName == "foreach" || lowerName == "for" || lowerName == "switch" || lowerName == "form" || lowerName == "l")
         {
             return lowerName switch
@@ -166,19 +166,19 @@ public sealed class TemplateParser : ITemplateParser
             };
         }
         
-        // @else should only be parsed within @if context, not standalone
+        
         if (lowerName == "else")
         {
-            return null; // Skip @else, it will be handled by ParseIfDirective
+            return null; 
         }
         
-        // Now check for expression binding
+        
         if (Peek() == '.' || Peek() == '[' || Peek() == '(')
         {
             return _expressionParser.ParseExpressionBinding(directiveName, location, NextNodeId());
         }
         
-        // Default: treat as interpolation
+        
         return new TemplateInterpolation
         {
             NodeId = NextNodeId(),
@@ -215,7 +215,7 @@ public sealed class TemplateParser : ITemplateParser
             if (node != null) directive.ThenNodes.Add(node);
         }
         
-        // Parse @else if / @else
+        
         SkipWhitespace();
         while (Peek() == '@' && LookAhead(1) == 'e' && Match("@else"))
         {
@@ -278,7 +278,7 @@ public sealed class TemplateParser : ITemplateParser
     {
         SkipWhitespace();
         
-        // Parse the foreach expression: (item in collection)
+        
         Expect('(');
         var expr = _expressionParser.ParseBalancedExpression(')');
         Expect(')');
@@ -313,7 +313,7 @@ public sealed class TemplateParser : ITemplateParser
         
         SkipWhitespace();
         
-        // Support both @switch{} and @switch...@endswitch syntax
+        
         bool usesEndswitch = !Match("{");
         
         while (!IsAtEnd() && (usesEndswitch ? !Match("@endswitch") : Peek() != '}'))
@@ -338,13 +338,13 @@ public sealed class TemplateParser : ITemplateParser
                 SkipWhitespace();
                 if (Match("{"))
                 {
-                    // Brace syntax: @case('A') { ... }
+                    
                     _textParser.ParseBlockContent(caseDir.Nodes, '}', ParseNode);
                     Expect('}');
                 }
                 else if (usesEndswitch)
                 {
-                    // Endswitch syntax: parse until next @case, @default, or @endswitch
+                    
                     while (!IsAtEnd() && !Peek("@case") && !Peek("@default") && !Peek("@endswitch"))
                     {
                         caseDir.Nodes.Add(ParseNode());
@@ -361,13 +361,13 @@ public sealed class TemplateParser : ITemplateParser
                 SkipWhitespace();
                 if (Match("{"))
                 {
-                    // Brace syntax: @default { ... }
+                    
                     _textParser.ParseBlockContent(defaultDir.Nodes, '}', ParseNode);
                     Expect('}');
                 }
                 else if (usesEndswitch)
                 {
-                    // Endswitch syntax: parse until @endswitch
+                    
                     while (!IsAtEnd() && !Peek("@endswitch"))
                     {
                         defaultDir.Nodes.Add(ParseNode());
@@ -383,7 +383,7 @@ public sealed class TemplateParser : ITemplateParser
             }
         }
         
-        // Expect closing brace only if using brace syntax
+        
         if (!usesEndswitch)
         {
             Expect('}');
@@ -406,7 +406,7 @@ public sealed class TemplateParser : ITemplateParser
             submitHandler = _expressionParser.ParseInlineExpression();
         }
         
-        // Create a form element
+        
         var formElement = new TemplateElement
         {
             NodeId = NextNodeId(),
@@ -416,14 +416,14 @@ public sealed class TemplateParser : ITemplateParser
             IsSelfClosing = false
         };
         
-        // Add test id attribute
+        
         formElement.Attributes.Add(new TemplateAttribute
         {
             Name = "id",
             Value = "test-form"
         });
         
-        // Add submit event handler attribute with .prevent modifier to stop default form submission
+        
         var submitAttr = new TemplateAttribute
         {
             Name = "@submit.prevent",
@@ -436,12 +436,12 @@ public sealed class TemplateParser : ITemplateParser
         
         SkipWhitespace();
         
-        // Parse form content until @endform
+        
         while (!IsAtEnd())
         {
             SkipWhitespace();
             
-            // Check for @endform after skipping whitespace
+            
             if (Peek("@endform"))
                 break;
             
@@ -460,7 +460,7 @@ public sealed class TemplateParser : ITemplateParser
             }
         }
         
-        // Consume @endform (skip any leading whitespace first)
+        
         SkipWhitespace();
         Match("@endform");
         
@@ -471,7 +471,7 @@ public sealed class TemplateParser : ITemplateParser
     {
         SkipWhitespace();
         
-        // Expect opening parenthesis: @L('key')
+        
         if (!Match("("))
         {
             throw new Exception("Expected '(' after @L directive");
@@ -479,7 +479,7 @@ public sealed class TemplateParser : ITemplateParser
         
         SkipWhitespace();
         
-        // Parse the localization key (string literal)
+        
         string key = "";
         if (Peek() == '\'' || Peek() == '"')
         {
@@ -489,7 +489,7 @@ public sealed class TemplateParser : ITemplateParser
             {
                 if (Peek() == '\\')
                 {
-                    Advance(); // Skip escape character
+                    Advance(); 
                     if (!IsAtEnd())
                     {
                         sb.Append(Advance());
@@ -502,20 +502,20 @@ public sealed class TemplateParser : ITemplateParser
             }
             if (!IsAtEnd())
             {
-                Advance(); // Consume closing quote
+                Advance(); 
             }
             key = sb.ToString();
         }
         else
         {
-            // Parse as expression (variable reference)
+            
             key = _expressionParser.ParseBalancedExpression(')');
         }
         
         SkipWhitespace();
         
-        // Optional: parse default value or parameters (future enhancement)
-        // For now, just expect closing parenthesis
+        
+        
         if (!Match(")"))
         {
             throw new Exception("Expected ')' after @L key");
@@ -529,7 +529,7 @@ public sealed class TemplateParser : ITemplateParser
         };
     }
     
-    // Minimal helper methods using shared context
+    
     private bool IsAtEnd() => _context.IsAtEnd();
     private char Peek() => _context.Peek();
     private bool Peek(string expected) => _context.Position + expected.Length <= _context.Source.Length && 

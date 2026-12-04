@@ -1,8 +1,8 @@
 namespace Soft.Compiler.Models;
 
-/// <summary>
-/// Represents a route parameter extracted from route pattern
-/// </summary>
+
+
+
 public sealed class RouteParameter
 {
     public string Name { get; set; } = "";
@@ -10,9 +10,9 @@ public sealed class RouteParameter
     public int Position { get; set; }
 }
 
-/// <summary>
-/// Represents resolved route metadata
-/// </summary>
+
+
+
 public sealed class RouteMetadata
 {
     public string ComponentName { get; set; } = "";

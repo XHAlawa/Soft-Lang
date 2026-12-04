@@ -108,7 +108,7 @@ public sealed class EsbuildBundler : IBundler
             "esbuild.cmd",
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "npm", "esbuild.cmd"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "npm", "esbuild"),
-            // Local node_modules
+            
             Path.Combine("node_modules", ".bin", "esbuild"),
             Path.Combine("node_modules", ".bin", "esbuild.cmd")
         };

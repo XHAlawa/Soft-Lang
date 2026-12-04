@@ -7,14 +7,14 @@ public enum TemplateNodeKind
     Text,
     Interpolation,
     
-    // Bindings
+    
     TextBinding,
     ValueBinding,
     ClassBinding,
     StyleBinding,
     AttributeBinding,
     
-    // Directives
+    
     IfDirective,
     ElseIfDirective,
     ElseDirective,
@@ -24,19 +24,19 @@ public enum TemplateNodeKind
     DefaultDirective,
     SlotDirective,
     
-    // Visibility
+    
     VisibleDirective,
     EnabledDirective,
     
-    // Events
+    
     EventBinding,
     
-    // Components
+    
     ComponentReference,
     
-    // Property Extensions
+    
     PropertyExtension,
     
-    // Localization
+    
     LocalizationDirective
 }

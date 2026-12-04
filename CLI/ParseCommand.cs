@@ -31,7 +31,7 @@ public sealed class ParseCommand : Command
             return;
         }
 
-        var serviceProvider = BuildServiceProvider();
+        var serviceProvider = CompilerServiceProvider.Create();
         var parser = serviceProvider.GetRequiredService<IParser>();
         var diagnosticReporter = serviceProvider.GetRequiredService<IDiagnosticReporter>();
 
@@ -74,10 +74,4 @@ public sealed class ParseCommand : Command
         }
     }
 
-    private static IServiceProvider BuildServiceProvider()
-    {
-        var services = new ServiceCollection();
-        services.AddSoftCompiler();
-        return services.BuildServiceProvider();
-    }
 }

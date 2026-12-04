@@ -3,10 +3,10 @@ using Soft.Compiler.Models;
 
 namespace Soft.Compiler.Template.Parser;
 
-/// <summary>
-/// Base class with common parsing utilities.
-/// Uses shared ParsingContext to avoid state synchronization issues.
-/// </summary>
+
+
+
+
 public abstract class BaseParser
 {
     protected readonly IDiagnosticReporter _diagnosticReporter;

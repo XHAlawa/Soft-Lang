@@ -11,7 +11,7 @@ public static class DiagnosticIds
     public const string FileWatcherError = "SOFT007";
     public const string BuildPipelineError = "SOFT008";
     
-    // Event diagnostics
+    
     public const string UnknownEvent = "SOFT009";
     public const string InvalidEventModifier = "SOFT010";
     public const string DuplicateEventModifier = "SOFT011";

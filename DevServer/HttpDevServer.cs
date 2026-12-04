@@ -104,14 +104,14 @@ public sealed class HttpDevServer : IDisposable
         {
             var path = request.Url?.LocalPath ?? "/";
             
-            // Handle SSE endpoint for live reload
+            
             if (path == "/__soft_reload")
             {
                 await HandleSseAsync(response);
                 return;
             }
 
-            // Serve static files
+            
             await ServeStaticFileAsync(path, request, response);
         }
         catch (Exception ex)
@@ -138,7 +138,7 @@ public sealed class HttpDevServer : IDisposable
             _sseClients.Add(response);
         }
 
-        // Keep connection open
+        
         try
         {
             var pingData = Encoding.UTF8.GetBytes(": ping\n\n");
@@ -160,12 +160,12 @@ public sealed class HttpDevServer : IDisposable
 
     private async Task ServeStaticFileAsync(string path, HttpListenerRequest request, HttpListenerResponse response)
     {
-        // Default to index.html
+        
         if (path == "/") path = "/index.html";
 
         var filePath = Path.Combine(_rootPath, path.TrimStart('/'));
 
-        // Security: prevent directory traversal
+        
         var fullPath = Path.GetFullPath(filePath);
         if (!fullPath.StartsWith(Path.GetFullPath(_rootPath)))
         {
@@ -175,7 +175,7 @@ public sealed class HttpDevServer : IDisposable
 
         if (!File.Exists(filePath))
         {
-            // SPA fallback: serve index.html for HTML requests (Accept header) or paths without file extensions
+            
             var indexPath = Path.Combine(_rootPath, "index.html");
             var acceptHeader = request.Headers["Accept"] ?? "";
             var isHtmlRequest = acceptHeader.Contains("text/html");
@@ -197,7 +197,7 @@ public sealed class HttpDevServer : IDisposable
         var ext = Path.GetExtension(filePath).ToLowerInvariant();
         response.ContentType = MimeTypes.GetValueOrDefault(ext, "application/octet-stream");
         
-        // Add live reload script to HTML files
+        
         if (ext == ".html")
         {
             var html = await File.ReadAllTextAsync(filePath);

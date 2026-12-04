@@ -5,10 +5,10 @@ using Soft.Compiler.Models;
 
 namespace Soft.Compiler.Template.Parser;
 
-/// <summary>
-/// Parses template directives (@if, @foreach, @switch, etc.)
-/// Extracted from monolithic TemplateParser.
-/// </summary>
+
+
+
+
 public class DirectiveParser
 {
     private readonly IDiagnosticReporter _diagnosticReporter;
@@ -42,9 +42,9 @@ public class DirectiveParser
     
     private void ParseForEachExpression(TemplateForEachDirective directive, string expr)
     {
-        // Pattern: item in collection
-        // Pattern: item, index in collection
-        // Pattern: item in collection trackby item.id
+        
+        
+        
         var inMatch = Regex.Match(expr, @"(\w+)(?:\s*,\s*(\w+))?\s+(?:in|of)\s+(.+?)(?:\s+trackby\s+(.+))?$", RegexOptions.IgnoreCase);
         
         if (inMatch.Success)

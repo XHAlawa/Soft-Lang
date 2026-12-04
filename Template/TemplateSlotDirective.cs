@@ -2,10 +2,10 @@ using Soft.Compiler.Abstractions;
 
 namespace Soft.Compiler.Template;
 
-/// <summary>
-/// Represents @slot directive for content projection.
-/// Example: @slot(name: "header") { ... }
-/// </summary>
+
+
+
+
 public sealed class TemplateSlotDirective : TemplateNode
 {
     public string Name { get; set; } = "default";

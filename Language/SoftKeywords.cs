@@ -1,11 +1,11 @@
 namespace Soft.Compiler.Language;
 
-/// <summary>
-/// Single source of truth for all Soft language keywords and directives.
-/// </summary>
+
+
+
 public static class SoftKeywords
 {
-    // Block-level directives
+    
     public const string Page = "@Page";
     public const string Service = "@Service";
     public const string Template = "@Template";
@@ -13,10 +13,10 @@ public static class SoftKeywords
     public const string Code = "@Code";
     public const string ImportComponent = "@importComponent";
     
-    // Navigation commands
+    
     public const string Navigate = "@Navigate";
     
-    // Control flow directives
+    
     public const string If = "@if";
     public const string ElseIf = "@else if";
     public const string Else = "@else";
@@ -26,7 +26,7 @@ public static class SoftKeywords
     public const string Case = "@case";
     public const string Default = "@default";
     
-    // Attribute directives (with colon)
+    
     public const string BindPrefix = "@bind:";
     public const string BindValue = "@bind:value";
     public const string BindChecked = "@bind:checked";
@@ -34,12 +34,12 @@ public static class SoftKeywords
     public const string StylePrefix = "@style:";
     public const string NavPrefix = "@nav:";
     
-    // Attribute directives (standalone)
+    
     public const string Key = "@key";
     public const string Ref = "@ref";
     
-    // Event directives - all events are now sourced from SoftEventRegistry
-    // Common event shortcuts (for backward compatibility and convenience)
+    
+    
     public const string Click = "@click";
     public const string Change = "@change";
     public const string Input = "@input";
@@ -51,14 +51,14 @@ public static class SoftKeywords
     public const string MouseEnter = "@mouseenter";
     public const string MouseLeave = "@mouseleave";
     
-    // Visibility directives
+    
     public const string Show = "@show";
     public const string Visible = "@visible";
     public const string Disabled = "@disabled";
     public const string Enabled = "@enabled";
     public const string ReadOnly = "@readonly";
     
-    // Arrays for bulk operations
+    
     public static readonly string[] ControlFlowDirectives = new[]
     {
         If, ElseIf, Else, ForEach, For, Switch, Case, Default
@@ -74,7 +74,7 @@ public static class SoftKeywords
         Key, Ref
     };
     
-    // Event directives - sourced from SoftEventRegistry
+    
     public static readonly string[] EventDirectives = SoftEventRegistry.AllEvents
         .Select(e => $"@{e}")
         .Concat(new[] { Click, Change, Input, Submit, Focus, Blur, KeyDown, KeyUp, MouseEnter, MouseLeave })
@@ -90,13 +90,13 @@ public static class SoftKeywords
         .Select(e => $"@{e}")
         .Concat(new[]
         {
-            // Prefixes
+            
             BindPrefix, ClassPrefix, StylePrefix,
-            // Standalone
+            
             Key, Ref,
-            // Common event shortcuts
+            
             Click, Change, Input, Submit, Focus, Blur, KeyDown, KeyUp, MouseEnter, MouseLeave,
-            // Visibility
+            
             Show, Visible, Disabled, Enabled, ReadOnly
         })
         .ToArray();
@@ -130,20 +130,20 @@ public static class SoftKeywords
         return false;
     }
     
-    /// <summary>
-    /// Check if an attribute is an event directive
-    /// Uses SoftEventRegistry for comprehensive event validation
-    /// </summary>
+    
+    
+    
+    
     public static bool IsEventDirective(string attributeName)
     {
         if (string.IsNullOrWhiteSpace(attributeName))
             return false;
         
-        // Check if it starts with @
+        
         if (!attributeName.StartsWith("@"))
             return false;
         
-        // Remove @ prefix and check against registry
+        
         var eventName = attributeName.Substring(1);
         return SoftEventRegistry.IsValidEvent(eventName);
     }

@@ -3,9 +3,9 @@ using Soft.Compiler.Language;
 
 namespace Soft.Compiler.Diagnostics;
 
-/// <summary>
-/// Helpful diagnostic messages with suggestions.
-/// </summary>
+
+
+
 public static class DiagnosticMessages
 {
     public static Diagnostic UnknownDirective(string directive, SourceLocation location)

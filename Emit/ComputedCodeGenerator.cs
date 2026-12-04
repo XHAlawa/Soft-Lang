@@ -3,15 +3,15 @@ using System.Text.RegularExpressions;
 
 namespace Soft.Compiler.Emit;
 
-/// <summary>
-/// Generates code for @Computed decorated getters.
-/// Transforms getters into cached, reactive computed properties.
-/// </summary>
+
+
+
+
 public class ComputedCodeGenerator
 {
     public string ProcessComputedDecorators(string code)
     {
-        // Early return if no @Computed decorators
+        
         if (!code.Contains("@Computed"))
             return code;
         
@@ -23,10 +23,10 @@ public class ComputedCodeGenerator
         {
             var line = lines[i];
             
-            // Check for @Computed decorator
+            
             if (line.Trim().StartsWith("@Computed"))
             {
-                // Next line should be a getter
+                
                 if (i + 1 < lines.Length)
                 {
                     var getterLine = lines[i + 1];
@@ -37,10 +37,10 @@ public class ComputedCodeGenerator
                         var propName = match.Groups[1].Value;
                         computedProperties.Add(propName);
                         
-                        // Skip @Computed line, keep getter but wrap it
-                        i++; // Move to getter line
                         
-                        // Find getter body
+                        i++; 
+                        
+                        
                         var getterBody = new StringBuilder();
                         var braceCount = 0;
                         var started = false;
@@ -68,13 +68,13 @@ public class ComputedCodeGenerator
                             }
                         }
                         
-                        // Generate computed getter
+                        
                         result.AppendLine($"    get {propName}() {{");
                         result.AppendLine($"        return $computed.get('{propName}');");
                         result.AppendLine($"    }}");
                         result.AppendLine($"    private _compute_{propName}() {{");
                         
-                        // Extract body (remove first { and last })
+                        
                         var bodyStr = getterBody.ToString();
                         var firstBrace = bodyStr.IndexOf('{');
                         var lastBrace = bodyStr.LastIndexOf('}');
@@ -86,7 +86,7 @@ public class ComputedCodeGenerator
                         
                         result.AppendLine($"    }}");
                         
-                        i--; // Adjust for outer loop increment
+                        i--; 
                         continue;
                     }
                 }
@@ -95,7 +95,7 @@ public class ComputedCodeGenerator
             result.AppendLine(line);
         }
         
-        // Add computed registration in constructor
+        
         if (computedProperties.Any())
         {
             result = AddComputedRegistration(result.ToString(), computedProperties);
@@ -115,19 +115,19 @@ public class ComputedCodeGenerator
             var line = lines[i];
             result.AppendLine(line);
             
-            // Find constructor
+            
             if (!constructorFound && line.Trim().StartsWith("constructor("))
             {
                 constructorFound = true;
                 
-                // Find opening brace
+                
                 while (i < lines.Length && !lines[i].Contains("{"))
                 {
                     i++;
                     result.AppendLine(lines[i]);
                 }
                 
-                // Add computed registration
+                
                 result.AppendLine("        // Register computed properties");
                 foreach (var prop in computedProps)
                 {

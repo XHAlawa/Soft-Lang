@@ -35,7 +35,7 @@ public class NewCommand : Command
         Directory.CreateDirectory(Path.Combine(projectDir, "public"));
         Directory.CreateDirectory(Path.Combine(projectDir, "generated"));
         
-        // Create soft.json
+        
         var config = $$"""
         {
           "name": "{{name}}",
@@ -48,7 +48,7 @@ public class NewCommand : Command
         """;
         await File.WriteAllTextAsync(Path.Combine(projectDir, "soft.json"), config);
         
-        // Create package.json
+        
         var packageJson = $$"""
         {
           "name": "{{name}}",
@@ -66,7 +66,7 @@ public class NewCommand : Command
         """;
         await File.WriteAllTextAsync(Path.Combine(projectDir, "package.json"), packageJson);
         
-        // Create tsconfig.json
+        
         var tsConfig = """
         {
           "compilerOptions": {
@@ -85,7 +85,7 @@ public class NewCommand : Command
         """;
         await File.WriteAllTextAsync(Path.Combine(projectDir, "tsconfig.json"), tsConfig);
         
-        // Create index.html
+        
         var indexHtml = $$"""
         <!DOCTYPE html>
         <html lang="en">
@@ -102,7 +102,7 @@ public class NewCommand : Command
         """;
         await File.WriteAllTextAsync(Path.Combine(projectDir, "public", "index.html"), indexHtml);
         
-        // Create App.s
+        
         var appContent = """
         @Page("/")
         @Template
@@ -154,7 +154,7 @@ public class NewCommand : Command
         """;
         await File.WriteAllTextAsync(Path.Combine(projectDir, "src", "App.s"), appContent);
         
-        // Create README
+        
         var readme = $$"""
         # {{name}}
         

@@ -3,10 +3,10 @@ using Soft.Compiler.Language;
 
 namespace Soft.Compiler.Parser;
 
-/// <summary>
-/// Lightweight parser that extracts Soft-specific blocks (@Page, @Template, @Style, @Code)
-/// and preserves code content as raw text. Does NOT parse TypeScript syntax.
-/// </summary>
+
+
+
+
 public sealed class SoftParser : IParser
 {
     public SoftFileUnit Parse(string source, string filePath)
@@ -20,12 +20,12 @@ public sealed class SoftParser : IParser
         {
             var line = lines[position].TrimStart();
             
-            // @Page("route") or @Page(Route = [...], Cache = ...)
+            
             if (line.StartsWith(SoftKeywords.Page))
             {
                 unit.PageRoute = ExtractPageRoute(line);
                 unit.PageMetadata = ParsePageMetadata(line);
-                // Also add to decorators list for detection
+                
                 unit.Decorators.Add(new SoftDecorator
                 {
                     Name = "Page",
@@ -36,7 +36,7 @@ public sealed class SoftParser : IParser
                 continue;
             }
             
-            // @importComponent('path', 'alias')
+            
             if (line.StartsWith(SoftKeywords.ImportComponent))
             {
                 var import = ParseComponentImport(line, position);
@@ -48,7 +48,7 @@ public sealed class SoftParser : IParser
                 continue;
             }
             
-            // @Template{ ... }
+            
             if (line.StartsWith(SoftKeywords.Template))
             {
                 var (content, endPos) = ExtractBlock(lines, position, SoftKeywords.Template);
@@ -58,10 +58,10 @@ public sealed class SoftParser : IParser
                 continue;
             }
             
-            // @Style{ ... } or @Style(scoped) { ... }
+            
             if (line.StartsWith(SoftKeywords.Style))
             {
-                // Check for scoped modifier
+                
                 unit.ScopedStyles = line.Contains("scoped");
                 
                 var (content, endPos) = ExtractBlock(lines, position, SoftKeywords.Style);
@@ -71,7 +71,7 @@ public sealed class SoftParser : IParser
                 continue;
             }
             
-            // @Code{ ... }
+            
             if (line.StartsWith(SoftKeywords.Code))
             {
                 var (content, endPos) = ExtractBlock(lines, position, SoftKeywords.Code);
@@ -83,7 +83,7 @@ public sealed class SoftParser : IParser
                 continue;
             }
             
-            // Other decorators (@Service, @Component, etc.)
+            
             if (line.StartsWith("@") && !line.StartsWith(SoftKeywords.If) && !line.StartsWith(SoftKeywords.ForEach))
             {
                 var decorator = ParseDecorator(line, position);
@@ -96,7 +96,7 @@ public sealed class SoftParser : IParser
             position++;
         }
         
-        // If no explicit @Code block found, treat entire file as code (backward compatibility)
+        
         if (!hasExplicitCodeBlock && string.IsNullOrEmpty(unit.CodeContent))
         {
             unit.CodeContent = source;
@@ -104,13 +104,13 @@ public sealed class SoftParser : IParser
             unit.ClassName = ExtractClassName(source);
         }
         
-        // Check for @Service decorator
+        
         unit.IsService = unit.Decorators.Any(d => d.Name.Equals("Service", StringComparison.OrdinalIgnoreCase));
         
-        // Check for @Page decorator
+        
         var isPage = unit.Decorators.Any(d => d.Name.Equals("Page", StringComparison.OrdinalIgnoreCase));
         
-        // Parse constructor dependencies if @Service or @Page
+        
         if (unit.IsService || isPage)
         {
             unit.ServiceDependencies = ParseConstructorDependencies(unit.CodeContent);
@@ -121,28 +121,28 @@ public sealed class SoftParser : IParser
     
     private string? ExtractPageRoute(string line)
     {
-        // @Page("/route") or @Page('/route') - backward compatibility
+        
         var start = line.IndexOf('(');
         var end = line.LastIndexOf(')');
         if (start < 0 || end < 0) return null;
         
         var content = line.Substring(start + 1, end - start - 1).Trim();
         
-        // Simple route: @Page("/route")
+        
         if ((content.StartsWith('"') && content.EndsWith('"')) ||
             (content.StartsWith('\'') && content.EndsWith('\'')))
         {
             return content.Substring(1, content.Length - 2);
         }
         
-        // Metadata format with array: @Page(Route = ["...", "..."])
+        
         var arrayMatch = System.Text.RegularExpressions.Regex.Match(content, @"Route\s*=\s*\[\s*[""']([^""']+)[""']");
         if (arrayMatch.Success)
         {
             return arrayMatch.Groups[1].Value;
         }
         
-        // Metadata format: @Page(Route = "...", Cache = ...)
+        
         var routeMatch = System.Text.RegularExpressions.Regex.Match(content, @"Route\s*=\s*[""']([^""']+)[""']");
         if (routeMatch.Success)
         {
@@ -154,18 +154,18 @@ public sealed class SoftParser : IParser
     
     private (string Content, int EndPosition) ExtractBlock(string[] lines, int startPos, string blockName)
     {
-        // Check if this line or next line has opening brace for block syntax
-        // Only use brace-based if { is on directive line (@Code{) or standalone on next line
+        
+        
         var currentLine = startPos;
         var braceFound = false;
         
-        // Check directive line itself
+        
         if (lines[startPos].Contains('{'))
         {
             braceFound = true;
             currentLine = startPos;
         }
-        // Check next line - only if it's JUST a brace (standalone { on its own line)
+        
         else if (startPos + 1 < lines.Length)
         {
             var nextLine = lines[startPos + 1].Trim();
@@ -178,7 +178,7 @@ public sealed class SoftParser : IParser
         
         if (braceFound)
         {
-            // Brace-based extraction - exclude the braces themselves
+            
             var braceDepth = 0;
             var sb = new StringBuilder();
             var firstBrace = true;
@@ -195,7 +195,7 @@ public sealed class SoftParser : IParser
                         if (firstBrace)
                         {
                             firstBrace = false;
-                            continue; // Skip the opening brace itself
+                            continue; 
                         }
                     }
                     else if (ch == '}')
@@ -203,7 +203,7 @@ public sealed class SoftParser : IParser
                         braceDepth--;
                         if (braceDepth == 0)
                         {
-                            // Found closing brace - return content (don't include the closing brace)
+                            
                             return (sb.ToString().TrimEnd(), i + 1);
                         }
                         else
@@ -220,30 +220,30 @@ public sealed class SoftParser : IParser
                 
                 if (braceDepth > 0)
                 {
-                    sb.AppendLine(); // Preserve line breaks
+                    sb.AppendLine(); 
                 }
             }
             
-            // Unclosed block
+            
             return (sb.ToString(), lines.Length);
         }
         else
         {
-            // Indentation-based extraction
-            // Extract all lines until we hit another @ directive at root level
+            
+            
             var sb = new StringBuilder();
-            var i = startPos + 1; // Start from next line after @Template/@Style/@Code
+            var i = startPos + 1; 
             
             while (i < lines.Length)
             {
                 var line = lines[i];
                 var trimmed = line.TrimStart();
                 
-                // Stop at next root-level SECTION directive (@Style, @Code, @Template, @Page, etc.)
-                // Do NOT stop on decorators (@State, @Computed, @Watch, @Component, etc.)
-                if (line.Length > 0 && line[0] == '@') // Must be at column 0 (root level)
+                
+                
+                if (line.Length > 0 && line[0] == '@') 
                 {
-                    // Only break on section directives, not decorators
+                    
                     if (trimmed.StartsWith(SoftKeywords.Template) || 
                         trimmed.StartsWith(SoftKeywords.Style) || 
                         trimmed.StartsWith(SoftKeywords.Code) ||
@@ -269,7 +269,7 @@ public sealed class SoftParser : IParser
         
         if (parenIndex < 0)
         {
-            // Simple decorator: @Service
+            
             return new SoftDecorator
             {
                 Name = trimmed,
@@ -277,7 +277,7 @@ public sealed class SoftParser : IParser
             };
         }
         
-        // Decorator with argument: @Component("name")
+        
         var name = trimmed.Substring(0, parenIndex);
         var argStart = parenIndex + 1;
         var argEnd = trimmed.LastIndexOf(')');
@@ -285,7 +285,7 @@ public sealed class SoftParser : IParser
         if (argEnd < 0) return null;
         
         var argument = trimmed.Substring(argStart, argEnd - argStart).Trim();
-        // Remove quotes
+        
         if ((argument.StartsWith('"') && argument.EndsWith('"')) ||
             (argument.StartsWith('\'') && argument.EndsWith('\'')))
         {
@@ -308,7 +308,7 @@ public sealed class SoftParser : IParser
         
         var content = line.Substring(start + 1, end - start - 1).Trim();
         
-        // Simple route: @Page("/route") - no metadata
+        
         if ((content.StartsWith('"') && content.EndsWith('"')) ||
             (content.StartsWith('\'') && content.EndsWith('\'')))
         {
@@ -318,7 +318,7 @@ public sealed class SoftParser : IParser
         
         var metadata = new PageMetadata();
         
-        // Parse Route = [...] or Route = "..."
+        
         var routeArrayMatch = System.Text.RegularExpressions.Regex.Match(content, @"Route\s*=\s*\[(.*?)\]", System.Text.RegularExpressions.RegexOptions.Singleline);
         if (routeArrayMatch.Success)
         {
@@ -338,7 +338,7 @@ public sealed class SoftParser : IParser
             }
         }
         
-        // Parse Cache = 5m
+        
         var cacheMatch = System.Text.RegularExpressions.Regex.Match(content, @"Cache\s*=\s*([^,\)]+)");
         if (cacheMatch.Success)
         {
@@ -350,8 +350,8 @@ public sealed class SoftParser : IParser
     
     private ComponentImport? ParseComponentImport(string line, int lineNumber)
     {
-        // Official Soft syntax: @importComponent Alias from "path"
-        // Pattern: @importComponent <identifier> from <string-literal>
+        
+        
         var pattern = @"@importComponent\s+(\w+)\s+from\s+[""']([^""']+)[""']";
         var match = System.Text.RegularExpressions.Regex.Match(line, pattern);
         
@@ -376,7 +376,7 @@ public sealed class SoftParser : IParser
         if (string.IsNullOrEmpty(code))
             return null;
         
-        // Extract class name: "export class ClassName" or "class ClassName"
+        
         var match = System.Text.RegularExpressions.Regex.Match(code, @"(?:export\s+)?class\s+(\w+)");
         return match.Success ? match.Groups[1].Value : null;
     }
@@ -388,8 +388,8 @@ public sealed class SoftParser : IParser
         if (string.IsNullOrEmpty(code))
             return dependencies;
         
-        // Match constructor(param: Type, param2?: Type2)
-        // Pattern: constructor\s*\((.*?)\)
+        
+        
         var constructorMatch = System.Text.RegularExpressions.Regex.Match(
             code, 
             @"constructor\s*\((.*?)\)",
@@ -403,7 +403,7 @@ public sealed class SoftParser : IParser
         if (string.IsNullOrWhiteSpace(parameters))
             return dependencies;
         
-        // Split by comma, but respect nested generics
+        
         var paramList = SplitParameters(parameters);
         
         foreach (var param in paramList)
@@ -412,7 +412,7 @@ public sealed class SoftParser : IParser
             if (string.IsNullOrEmpty(trimmed))
                 continue;
             
-            // Pattern: [private|public|protected] paramName?: Type
+            
             var paramMatch = System.Text.RegularExpressions.Regex.Match(
                 trimmed,
                 @"(?:private\s+|public\s+|protected\s+)?(\w+)(\?)?:\s*(\w+(?:<[^>]+>)?)"

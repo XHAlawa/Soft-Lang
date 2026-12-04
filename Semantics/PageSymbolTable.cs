@@ -2,10 +2,10 @@ using Soft.Compiler.Models;
 
 namespace Soft.Compiler.Semantics;
 
-/// <summary>
-/// Symbol table for pages discovered during compilation
-/// Maps component names to route metadata for navigation resolution
-/// </summary>
+
+
+
+
 public sealed class PageSymbolTable
 {
     private readonly Dictionary<string, PageSymbol> _symbols = new();
@@ -23,9 +23,9 @@ public sealed class PageSymbolTable
     public IReadOnlyDictionary<string, PageSymbol> AllPages => _symbols;
 }
 
-/// <summary>
-/// Represents a page component symbol with routing metadata
-/// </summary>
+
+
+
 public sealed class PageSymbol
 {
     public string ComponentName { get; set; } = "";

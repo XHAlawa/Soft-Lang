@@ -309,8 +309,8 @@ soft dev
 # Build for production
 soft build
 
-# Build and watch for changes
-soft watch
+# Repair runtime type files for legacy projects
+soft fix
 
 # Show version
 soft --version

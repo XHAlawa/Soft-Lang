@@ -3,15 +3,15 @@ using System.Text.RegularExpressions;
 
 namespace Soft.Compiler.Emit;
 
-/// <summary>
-/// Generates code for @custom directive decorator.
-/// Transforms directive classes into registered directives.
-/// </summary>
+
+
+
+
 public class CustomDirectiveCodeGenerator
 {
     public string ProcessCustomDirectives(string code)
     {
-        // Early return if no @custom decorators
+        
         if (!code.Contains("@custom"))
             return code;
         
@@ -23,12 +23,12 @@ public class CustomDirectiveCodeGenerator
         {
             var line = lines[i];
             
-            // Check for @custom decorator
+            
             if (line.Trim().StartsWith("@custom"))
             {
                 var directiveInfo = ParseCustomDecorator(line);
                 
-                // Next line should be export class
+                
                 if (i + 1 < lines.Length)
                 {
                     var classLine = lines[i + 1];
@@ -39,7 +39,7 @@ public class CustomDirectiveCodeGenerator
                         directiveInfo.ClassName = match.Groups[1].Value;
                         directives.Add(directiveInfo);
                         
-                        // Skip @custom line, keep class
+                        
                         i++;
                         result.AppendLine(lines[i]);
                         continue;
@@ -50,7 +50,7 @@ public class CustomDirectiveCodeGenerator
             result.AppendLine(line);
         }
         
-        // Add directive registration after class
+        
         if (directives.Any())
         {
             result = AddDirectiveRegistration(result.ToString(), directives);
@@ -63,16 +63,16 @@ public class CustomDirectiveCodeGenerator
     {
         var info = new DirectiveInfo
         {
-            Namespace = "x" // Default namespace
+            Namespace = "x" 
         };
         
-        // Parse @custom('namespace:name') or @custom('name')
+        
         var match = Regex.Match(line, @"@custom\s*\(\s*['""]([^'""]+)['""]");
         if (match.Success)
         {
             var value = match.Groups[1].Value;
             
-            // Check for namespace
+            
             if (value.Contains(":"))
             {
                 var parts = value.Split(':');
@@ -92,7 +92,7 @@ public class CustomDirectiveCodeGenerator
     {
         var result = new StringBuilder(code);
         
-        // Add registration code after all classes
+        
         result.AppendLine();
         result.AppendLine("// Register custom directives");
         result.AppendLine("import { directiveRegistry as $directives } from './runtime/directives';");

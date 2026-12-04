@@ -5,15 +5,15 @@ using Soft.Compiler.Language;
 
 namespace Soft.Compiler.Emit.Processors;
 
-/// <summary>
-/// Handles custom directive attributes.
-/// Example: @x:tooltip="'Help text'" or @ui:dropdown="options"
-/// </summary>
+
+
+
+
 public class CustomDirectiveAttributeProcessor : IAttributeProcessor
 {
     public bool CanProcess(TemplateAttribute attribute)
     {
-        // Match @namespace:name pattern
+        
         return attribute.Name.StartsWith("@") && 
                attribute.Name.Contains(":") &&
                !IsBuiltInDirective(attribute.Name);
@@ -23,7 +23,7 @@ public class CustomDirectiveAttributeProcessor : IAttributeProcessor
     {
         var code = new StringBuilder();
         
-        // Parse @namespace:name
+        
         var parts = attribute.Name.Substring(1).Split(':');
         if (parts.Length != 2) return "";
         

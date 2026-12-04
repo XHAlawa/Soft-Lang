@@ -2,9 +2,9 @@ using Soft.Compiler.Parser;
 
 namespace Soft.Compiler.Components;
 
-/// <summary>
-/// Tracks imported components and their metadata.
-/// </summary>
+
+
+
 public class ComponentRegistry
 {
     private readonly Dictionary<string, ComponentMetadata> _components = new();

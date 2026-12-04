@@ -9,7 +9,7 @@ public static class SoftConfigLoader
         var configPath = Path.Combine(projectRoot, "soft.json");
         
         string? mainFile = null;
-        int autoCloseTimeout = 600; // 10 minutes default
+        int autoCloseTimeout = 600; 
         string[]? globalStyles = null;
         
         if (File.Exists(configPath))
@@ -28,7 +28,7 @@ public static class SoftConfigLoader
             }
             catch
             {
-                // Ignore JSON errors, use defaults
+                
             }
         }
         

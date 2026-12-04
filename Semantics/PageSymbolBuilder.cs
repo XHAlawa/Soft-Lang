@@ -3,9 +3,9 @@ using Soft.Compiler.Emit;
 
 namespace Soft.Compiler.Semantics;
 
-/// <summary>
-/// Builds page symbol table from parsed SoftFileUnits
-/// </summary>
+
+
+
 public sealed class PageSymbolBuilder
 {
     public PageSymbolTable Build(IEnumerable<SoftFileUnit> units)

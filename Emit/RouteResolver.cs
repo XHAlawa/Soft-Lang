@@ -3,15 +3,15 @@ using Soft.Compiler.Models;
 
 namespace Soft.Compiler.Emit;
 
-/// <summary>
-/// Resolves route patterns and extracts parameter metadata
-/// </summary>
+
+
+
 public static class RouteResolver
 {
-    /// <summary>
-    /// Parse route pattern and extract parameters with types
-    /// Examples: /customers/{id:int}, /products/{category:string}/{id:int}
-    /// </summary>
+    
+    
+    
+    
     public static List<RouteParameter> ParseRouteParameters(string pattern)
     {
         var parameters = new List<RouteParameter>();
@@ -34,9 +34,9 @@ public static class RouteResolver
         return parameters;
     }
     
-    /// <summary>
-    /// Convert route type syntax to TypeScript type
-    /// </summary>
+    
+    
+    
     private static string ResolveParameterType(string routeType)
     {
         return routeType.ToLowerInvariant() switch
@@ -49,10 +49,10 @@ public static class RouteResolver
         };
     }
     
-    /// <summary>
-    /// Convert route pattern to URL pattern for runtime matching
-    /// Example: /customers/{id:int} -> /customers/:id
-    /// </summary>
+    
+    
+    
+    
     public static string ConvertToUrlPattern(string pattern)
     {
         return Regex.Replace(pattern, @"\{([^:}]+)(?::[^}]+)?\}", ":$1");

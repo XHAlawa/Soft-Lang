@@ -4,10 +4,10 @@ using Soft.Compiler.Models;
 
 namespace Soft.Compiler.Template.Parser;
 
-/// <summary>
-/// Parses expressions in templates.
-/// Extracted from monolithic parser.
-/// </summary>
+
+
+
+
 public class ExpressionParser : BaseParser
 {
     public ExpressionParser(IDiagnosticReporter diagnosticReporter) : base(diagnosticReporter)
@@ -28,7 +28,7 @@ public class ExpressionParser : BaseParser
         {
             var c = Peek();
             
-            // Handle escape sequences
+            
             if (escaped)
             {
                 escaped = false;
@@ -43,7 +43,7 @@ public class ExpressionParser : BaseParser
                 continue;
             }
             
-            // Track string literals
+            
             if ((c == '"' || c == '\'' || c == '`') && !inString)
             {
                 inString = true;
@@ -58,32 +58,32 @@ public class ExpressionParser : BaseParser
                 continue;
             }
             
-            // Only process delimiters if NOT inside string
+            
             if (!inString)
             {
-                // Stop at template boundaries, but allow comparison operators
+                
                 if (c == '<')
                 {
-                    // Check if it's a comparison operator (<=, <, <<)
+                    
                     var next = LookAhead(1);
                     if (next != '=' && next != '<' && !char.IsWhiteSpace(next) && !char.IsLetterOrDigit(next))
-                        break; // Likely start of HTML tag
+                        break; 
                 }
                 else if (c == '>')
                 {
-                    // Check if it's a comparison operator (>=, >, >>)
+                    
                     var prev = sb.Length > 0 ? sb[sb.Length - 1] : '\0';
                     var next = LookAhead(1);
                     if (prev != '=' && prev != '>' && prev != '<' && next != '=' && next != '>')
                     {
-                        // Could be end of HTML tag, but also could be comparison
-                        // If we're at depth 0 and it's not followed by space or operator, it's likely HTML
+                        
+                        
                         if (parenDepth == 0 && bracketDepth == 0 && braceDepth == 0 && !char.IsWhiteSpace(next) && next != '=' && next != '>')
                             break;
                     }
                 }
                 
-                // Handle parentheses balancing
+                
                 if (c == '(' && endChar == ')') parenDepth++;
                 else if (c == ')' && endChar == ')')
                 {
@@ -91,7 +91,7 @@ public class ExpressionParser : BaseParser
                     parenDepth--;
                 }
                 
-                // Handle bracket balancing
+                
                 if (c == '[' && endChar == ']') bracketDepth++;
                 else if (c == ']' && endChar == ']')
                 {
@@ -99,7 +99,7 @@ public class ExpressionParser : BaseParser
                     bracketDepth--;
                 }
                 
-                // Handle brace balancing for {expression} interpolation
+                
                 if (c == '{' && endChar == '}') braceDepth++;
                 else if (c == '}' && endChar == '}')
                 {
@@ -163,9 +163,9 @@ public class ExpressionParser : BaseParser
             }
             else if (Peek() == '(')
             {
-                // Parse method call with arguments
+                
                 sb.Append('(');
-                Advance(); // consume '('
+                Advance(); 
                 var args = ParseBalancedExpression(')');
                 sb.Append(args);
                 sb.Append(')');
@@ -173,9 +173,9 @@ public class ExpressionParser : BaseParser
             }
             else if (Peek() == '[')
             {
-                // Parse array indexing
+                
                 sb.Append('[');
-                Advance(); // consume '['
+                Advance(); 
                 var index = ParseBalancedExpression(']');
                 sb.Append(index);
                 sb.Append(']');

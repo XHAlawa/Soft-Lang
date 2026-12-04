@@ -4,28 +4,28 @@ namespace Soft.Compiler.Template.Lexer;
 
 public enum TokenKind
 {
-    // Structural
-    LessThan,           // <
-    GreaterThan,        // >
-    Slash,              // /
-    Equals,             // =
-    At,                 // @
-    LeftBrace,          // {
-    RightBrace,         // }
-    LeftParen,          // (
-    RightParen,         // )
-    Dot,                // .
-    Colon,              // :
-    Comma,              // ,
     
-    // Literals
-    Identifier,         // tagName, attrName, etc.
-    String,             // "value" or 'value'
-    Text,               // plain text content
+    LessThan,           
+    GreaterThan,        
+    Slash,              
+    Equals,             
+    At,                 
+    LeftBrace,          
+    RightBrace,         
+    LeftParen,          
+    RightParen,         
+    Dot,                
+    Colon,              
+    Comma,              
     
-    // Special
-    Comment,            // <!-- -->
-    Directive,          // @if, @foreach, etc.
+    
+    Identifier,         
+    String,             
+    Text,               
+    
+    
+    Comment,            
+    Directive,          
     EndOfFile,
     Invalid
 }

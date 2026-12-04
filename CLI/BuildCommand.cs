@@ -35,7 +35,7 @@ public sealed class BuildCommand : Command
 
     private static void Execute(string projectRoot, bool isProduction, bool verbose)
     {
-        // Interactive project selection if current directory has no src folder
+        
         if (projectRoot == Directory.GetCurrentDirectory())
         {
             var srcPath = Path.Combine(projectRoot, "src");
@@ -52,13 +52,13 @@ public sealed class BuildCommand : Command
             }
         }
 
-        // Enable verbose logging
+        
         if (verbose)
         {
             Environment.SetEnvironmentVariable("SOFT_VERBOSE", "1");
         }
 
-        var serviceProvider = BuildServiceProvider();
+        var serviceProvider = CompilerServiceProvider.Create();
         var diagnosticReporter = serviceProvider.GetRequiredService<IDiagnosticReporter>();
 
         var config = SoftConfigLoader.LoadFromProject(
@@ -125,7 +125,7 @@ public sealed class BuildCommand : Command
         ConsoleUtilities.WriteInfo("No Soft project found in current directory.");
         Console.WriteLine();
         
-        // Look for example projects
+        
         var examplesDir = Path.Combine(currentDir, "examples");
         if (Directory.Exists(examplesDir))
         {
@@ -178,7 +178,7 @@ public sealed class BuildCommand : Command
     private static string GetDefaultProjectPath()
     {
 #if DEBUG
-        // In debug mode, default to todo-app example
+        
         var todoAppPath = @"D:\soft\examples\todo-app";
         if (Directory.Exists(todoAppPath))
         {
@@ -191,17 +191,11 @@ public sealed class BuildCommand : Command
     private static bool GetDefaultProductionMode()
     {
 #if DEBUG
-        // In debug mode, default to development build
+        
         return false;
 #else
         return true;
 #endif
     }
 
-    private static IServiceProvider BuildServiceProvider()
-    {
-        var services = new ServiceCollection();
-        services.AddSoftCompiler();
-        return services.BuildServiceProvider();
-    }
 }

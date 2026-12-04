@@ -33,6 +33,7 @@
     <None Include="Runtime\runtime.js" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Runtime\runtime.ts" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Runtime\SoftComponent.ts" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Runtime\reactivity.ts" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

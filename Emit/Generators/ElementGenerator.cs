@@ -20,13 +20,13 @@ public class ElementGenerator : INodeGenerator
         var element = (TemplateElement)node;
         var code = new StringBuilder();
         var elemVar = context.NextVar();
-        var elemIndex = int.Parse(elemVar.Replace("el", "")) - 1; // el1 -> index 0
+        var elemIndex = int.Parse(elemVar.Replace("el", "")) - 1; 
         
-        // Create element
+        
         var elementType = GetHtmlElementType(element.TagName);
         code.AppendLine($"{context.Indent()}const {elemVar} = document.createElement('{element.TagName}') as {elementType};");
         
-        // Process attributes
+        
         foreach (var attr in element.Attributes)
         {
             var processed = false;
@@ -52,15 +52,15 @@ public class ElementGenerator : INodeGenerator
                 }
             }
             
-            // Fallback: regular attribute
+            
             if (!processed && !string.IsNullOrEmpty(attr.Value))
             {
-                // Only treat @ in value as expression if attribute name also starts with @ (binding)
-                // Otherwise, @ in attribute values is literal (e.g., placeholder="@if")
+                
+                
                 if (attr.Name.StartsWith("@") && attr.Value.StartsWith("@"))
                 {
                     var expression = attr.Value.Substring(1);
-                    // Add this. prefix if not a loop variable
+                    
                     if (!expression.Contains("."))
                     {
                         var firstPart = expression.Split('(', ' ', '?', '!', '[')[0];
@@ -81,12 +81,12 @@ public class ElementGenerator : INodeGenerator
                 }
                 else
                 {
-                    code.AppendLine($"{context.Indent()}{elemVar}.setAttribute('{attr.Name}', '{EscapeString(attr.Value)}');");
+                    code.AppendLine($"{context.Indent()}{elemVar}.setAttribute('{attr.Name}', '{ExpressionHelper.EscapeString(attr.Value)}');");
                 }
             }
         }
         
-        // Append to parent
+        
         code.AppendLine($"{context.Indent()}{context.ParentVar}.appendChild({elemVar});");
         
         return code.ToString();
@@ -117,14 +117,5 @@ public class ElementGenerator : INodeGenerator
             "audio" => "HTMLAudioElement",
             _ => "HTMLElement"
         };
-    }
-    
-    private string EscapeString(string str)
-    {
-        return str.Replace("\\", "\\\\")
-                  .Replace("'", "\\'")
-                  .Replace("\n", "\\n")
-                  .Replace("\r", "\\r")
-                  .Replace("\t", "\\t");
     }
 }

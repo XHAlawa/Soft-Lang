@@ -5,10 +5,10 @@ using Soft.Compiler.Language;
 
 namespace Soft.Compiler.Template.Parser;
 
-/// <summary>
-/// Parses HTML/template attributes and bindings.
-/// Extracted from monolithic TemplateParser.
-/// </summary>
+
+
+
+
 public class AttributeParser
 {
     private readonly IDiagnosticReporter _diagnosticReporter;
@@ -27,7 +27,7 @@ public class AttributeParser
             Location = location
         };
         
-        // Check if it's a binding attribute
+        
         if (name.StartsWith("@"))
         {
             attr.IsBinding = true;
@@ -39,9 +39,9 @@ public class AttributeParser
     
     private void ParseBindingAttribute(TemplateAttribute attr, string elementTag)
     {
-        var name = attr.Name.Substring(1); // Remove @
+        var name = attr.Name.Substring(1); 
         
-        // Event bindings
+        
         if (IsEventBinding(name))
         {
             attr.BindingKind = TemplateBindingKind.Event;
@@ -50,7 +50,7 @@ public class AttributeParser
                 ? name.Substring(2) 
                 : name;
             
-            // Parse modifiers: click.prevent.stop
+            
             var modifiers = new List<string>();
             if (eventName.Contains("."))
             {
@@ -59,7 +59,7 @@ public class AttributeParser
                 modifiers.AddRange(parts.Skip(1));
             }
             
-            // Normalize and validate event name
+            
             var normalizedEventName = SoftEventRegistry.NormalizeEventName(eventName);
             
             if (!SoftEventRegistry.IsValidEvent(normalizedEventName))
@@ -67,7 +67,7 @@ public class AttributeParser
                 _diagnosticReporter.Report(DiagnosticMessages.UnknownEvent(normalizedEventName, attr.Location));
             }
             
-            // Validate modifiers
+            
             foreach (var modifier in modifiers)
             {
                 var normalizedModifier = modifier.ToLowerInvariant();
@@ -77,7 +77,7 @@ public class AttributeParser
                     _diagnosticReporter.Report(DiagnosticMessages.InvalidEventModifier(modifier, attr.Location));
                 }
                 
-                // Check if key modifier is used with non-keyboard event
+                
                 if (SoftEventRegistry.IsKeyModifier(normalizedModifier))
                 {
                     var category = SoftEventRegistry.GetEventCategory(normalizedEventName);
@@ -88,7 +88,7 @@ public class AttributeParser
                 }
             }
             
-            // Check for duplicate modifiers
+            
             var uniqueModifiers = modifiers.Select(m => m.ToLowerInvariant()).Distinct().ToList();
             if (uniqueModifiers.Count != modifiers.Count)
             {
@@ -102,10 +102,10 @@ public class AttributeParser
                 }
             }
             
-            // Check for incompatible modifier combinations
+            
             if (!SoftEventRegistry.IsValidModifierCombination(modifiers))
             {
-                // Find the conflicting modifiers
+                
                 var hasPassive = modifiers.Any(m => m.ToLowerInvariant() == SoftEventRegistry.ModifierPassive);
                 var hasPrevent = modifiers.Any(m => m.ToLowerInvariant() == SoftEventRegistry.ModifierPrevent);
                 
@@ -131,17 +131,17 @@ public class AttributeParser
                 attr.BindingExpression = attr.Value;
             }
             
-            // Store modifiers in the attribute for later processing
+            
             if (modifiers.Count > 0)
             {
-                // Store modifiers in a special format that the processor can parse
+                
                 attr.Name = $"{attr.Name}.{string.Join(".", modifiers)}";
             }
             
             return;
         }
         
-        // Special directives without colon: @bind, @if, @class, @style, @disabled, @show, @visible
+        
         var nameLower = name.ToLowerInvariant();
         if (nameLower == "bind" || nameLower == "if" || nameLower == "class" || nameLower == "style" || nameLower == "disabled" || nameLower == "enabled" || nameLower == "show" || nameLower == "visible")
         {
@@ -149,8 +149,8 @@ public class AttributeParser
             {
                 "bind" => TemplateBindingKind.TwoWay,
                 "if" => TemplateBindingKind.Visible,
-                "class" => TemplateBindingKind.PropertyExtension, // Will be handled specially
-                "style" => TemplateBindingKind.PropertyExtension, // Will be handled specially
+                "class" => TemplateBindingKind.PropertyExtension, 
+                "style" => TemplateBindingKind.PropertyExtension, 
                 "visible" => TemplateBindingKind.Visible,
                 "show" => TemplateBindingKind.Visible,
                 "enabled" => TemplateBindingKind.Enabled,
@@ -162,7 +162,7 @@ public class AttributeParser
             return;
         }
         
-        // Property binding with colon: @property:expression
+        
         var colonIdx = name.IndexOf(':');
         if (colonIdx > 0)
         {
@@ -188,7 +188,7 @@ public class AttributeParser
             return;
         }
         
-        // Default to property extension
+        
         attr.BindingKind = TemplateBindingKind.PropertyExtension;
         attr.Name = InferPropertyFromElement(elementTag.ToLowerInvariant());
         attr.BindingExpression = name;
@@ -196,14 +196,14 @@ public class AttributeParser
     
     private bool IsEventBinding(string name)
     {
-        // Check if it starts with "on" prefix
+        
         if (name.StartsWith("on", StringComparison.OrdinalIgnoreCase))
             return true;
         
-        // Strip modifiers before checking (e.g., "click.prevent" -> "click")
+        
         var eventName = name.Contains(".") ? name.Split('.')[0] : name;
         
-        // Check against the central event registry
+        
         var normalized = SoftEventRegistry.NormalizeEventName(eventName);
         return SoftEventRegistry.IsValidEvent(normalized);
     }
