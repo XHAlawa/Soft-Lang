@@ -26,7 +26,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Bug #25: Copy Runtime files to output directory -->
+    <Compile Remove="tests\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="Runtime\router.js" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Runtime\router.d.ts" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Runtime\router.ts" CopyToOutputDirectory="PreserveNewest" />

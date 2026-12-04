@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)../../bin/Soft.Compiler.Tests/</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)../../obj/Soft.Compiler.Tests/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+</Project>
