@@ -24,6 +24,8 @@ test-results.md
 playwright.config.ts
 *.spec.ts
 *.test.ts
+!playwright.config.ts
+!tests/**/*.spec.ts
 
 # Debug files
 debug_*.ts
@@ -35,3 +37,4 @@ STATUS.md
 PHASE_*.md
 FINAL_SUMMARY.md
 /.opencode/index/background-worker.e082c1b8baf96777d35f8a79770245d1.lease/heartbeat.d3dce0d5-4b8e-43f2-a1b0-8ee212b6b9e0.json
+*.dll
